@@ -86,13 +86,34 @@ function initScene() {
   sun.position.set(30, 45, 22);
   scene.add(sun);
 
-  // 地面
-  const ground = new THREE.Mesh(
-    new THREE.PlaneGeometry(160, 90),
-    new THREE.MeshPhongMaterial({ color: 0x14352a })
-  );
+  // 地形沿现有河心下切，岸外保持低频起伏，避免穿出水面。
+  const groundGeo = new THREE.PlaneGeometry(160, 90, 120, 60);
+  const groundPos = groundGeo.attributes.position;
+  const groundColors = [];
+  const wetColor = new THREE.Color(0x344838);
+  const grassColor = new THREE.Color(0x356348);
+  const outerColor = new THREE.Color(0x69756a);
+  for (let i = 0; i < groundPos.count; i++) {
+    const x = groundPos.getX(i), z = -groundPos.getY(i);
+    const distance = Math.abs(z - bendZ(x));
+    const rolling = 2.6 + 0.35 * Math.sin(x * 0.075 + z * 0.04) +
+      0.25 * Math.sin(z * 0.13 - x * 0.035) + 0.65 * terrainValueNoise(x * 0.11, z * 0.11);
+    const height = 0.25 / 0.65 + rolling * terrainSmoothstep(5, 15, distance) -
+      2.0 * (1 - terrainSmoothstep(0, 5, distance));
+    groundPos.setZ(i, height);
+    const color = wetColor.clone().lerp(grassColor, terrainSmoothstep(8, 14, distance));
+    color.lerp(outerColor, terrainSmoothstep(22, 43, distance));
+    groundColors.push(color.r, color.g, color.b);
+  }
+  groundGeo.setAttribute('color', new THREE.Float32BufferAttribute(groundColors, 3));
+  groundGeo.computeVertexNormals();
+  const groundTexture = makeSurfaceNoiseTexture();
+  const ground = new THREE.Mesh(groundGeo, new THREE.MeshStandardMaterial({
+    vertexColors: true, map: groundTexture, roughnessMap: groundTexture,
+    roughness: 0.92, metalness: 0,
+  }));
   ground.rotation.x = -Math.PI / 2;
-  ground.position.y = -0.08;
+  ground.receiveShadow = true;
   scene.add(ground);
 
   // 河道（3 段，每段对应一个断面）+ 断面标记
@@ -108,29 +129,120 @@ function initScene() {
   console.log('[3d] 场景初始化完成');
 }
 
-/** 单段河道水面（弯曲 PlaneGeometry，顶点可波动） */
+// 平滑插值用于河谷、河岸和植被之间的连续过渡。
+function terrainSmoothstep(low, high, value) {
+  const t = clamp01((value - low) / (high - low));
+  return t * t * (3 - 2 * t);
+}
+
+// 确定性二维值噪声只生成地形细节，不参与观测数据或业务判断。
+function terrainValueNoise(x, y) {
+  const ix = Math.floor(x), iy = Math.floor(y);
+  const tx = terrainSmoothstep(0, 1, x - ix), ty = terrainSmoothstep(0, 1, y - iy);
+  const hash = (a, b) => {
+    const ax = (a % 32 + 32) % 32, by = (b % 32 + 32) % 32;
+    const value = Math.sin(ax * 127.1 + by * 311.7) * 43758.5453;
+    return value - Math.floor(value);
+  };
+  const bottom = hash(ix, iy) * (1 - tx) + hash(ix + 1, iy) * tx;
+  const top = hash(ix, iy + 1) * (1 - tx) + hash(ix + 1, iy + 1) * tx;
+  return bottom * (1 - ty) + top * ty;
+}
+
+// 运行时生成可无缝平铺的灰度纹理，供地面粗糙度与水面涟漪使用。
+function makeSurfaceNoiseTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 512;
+  const ctx = canvas.getContext('2d');
+  const image = ctx.createImageData(512, 512);
+  for (let y = 0; y < 512; y++) {
+    for (let x = 0; x < 512; x++) {
+      const grain = ((x * 374761393 ^ y * 668265263) >>> 0) % 7 - 3;
+      const value = 232 + grain + 20 * terrainValueNoise(x / 16, y / 16);
+      const i = (y * 512 + x) * 4;
+      image.data[i] = image.data[i + 1] = image.data[i + 2] = Math.round(value);
+      image.data[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(image, 0, 0);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  texture.repeat.set(8, 8);
+  return texture;
+}
+
+/** 单段河道水面，保留原几何和业务颜色接口并叠加程序化光照。 */
 function buildRiverSegment(def) {
   const geo = new THREE.PlaneGeometry(22, 10, 44, 12);
   const pos = geo.attributes.position;
   for (let i = 0; i < pos.count; i++) {
     const wx = pos.getX(i) + def.x;
-    pos.setY(i, pos.getY(i) - bendZ(wx));   // local y → world -z，形成弯曲
+    pos.setY(i, pos.getY(i) - bendZ(wx));
   }
   geo.computeVertexNormals();
-
-  const mat = new THREE.MeshPhongMaterial({
-    color: UNKNOWN_COLOR, transparent: true, opacity: 0.78,
-    shininess: 80, side: THREE.DoubleSide,
+  const waterColor = new THREE.Color(UNKNOWN_COLOR);
+  const mat = new THREE.ShaderMaterial({
+    uniforms: {
+      time: { value: 0 },
+      waterColor: { value: waterColor },
+      noiseMap: { value: makeSurfaceNoiseTexture() },
+    },
+    vertexShader: `
+      varying vec3 surfacePosition;
+      void main() {
+        vec4 world = modelMatrix * vec4(position, 1.0);
+        surfacePosition = world.xyz;
+        gl_Position = projectionMatrix * viewMatrix * world;
+      }
+    `,
+    fragmentShader: `
+      uniform float time;
+      uniform vec3 waterColor;
+      uniform sampler2D noiseMap;
+      varying vec3 surfacePosition;
+      void main() {
+        vec2 uv = surfacePosition.xz * 0.075;
+        vec2 fastUv = uv * 3.7 + vec2(time * 0.035, -time * 0.021);
+        vec2 slowUv = uv * 1.9 + vec2(-time * 0.011, time * 0.009);
+        float fastNoise = texture2D(noiseMap, fastUv).r;
+        float slowNoise = texture2D(noiseMap, slowUv).r;
+        vec2 fastGradient = vec2(
+          texture2D(noiseMap, fastUv + vec2(0.008, 0.0)).r - fastNoise,
+          texture2D(noiseMap, fastUv + vec2(0.0, 0.008)).r - fastNoise);
+        vec2 slowGradient = vec2(
+          texture2D(noiseMap, slowUv + vec2(0.008, 0.0)).r - slowNoise,
+          texture2D(noiseMap, slowUv + vec2(0.0, 0.008)).r - slowNoise);
+        vec2 ripple = fastGradient * 0.65 + slowGradient * 0.35;
+        vec3 normal = normalize(vec3(ripple.x * 4.0, 1.0, ripple.y * 4.0));
+        vec3 viewDir = normalize(cameraPosition - surfacePosition);
+        float fresnel = pow(1.0 - max(dot(normal, viewDir), 0.0), 4.0);
+        vec3 sunDir = normalize(vec3(0.45, 0.8, 0.32));
+        vec3 halfDir = normalize(sunDir + viewDir);
+        float highlight = pow(max(dot(normal, halfDir), 0.0), 90.0);
+        float bend = 3.5 * sin(surfacePosition.x * 0.12);
+        float depth = 1.0 - smoothstep(0.0, 5.0, abs(surfacePosition.z - bend));
+        vec3 base = mix(vec3(0.075, 0.38, 0.34), vec3(0.015, 0.13, 0.19), depth);
+        base = mix(base, waterColor, 0.24);
+        vec3 coldWhite = vec3(0.82, 0.93, 1.0);
+        vec3 color = mix(base, coldWhite, fresnel * 0.58) + coldWhite * highlight * 0.7;
+        gl_FragColor = vec4(color, 0.85);
+      }
+    `,
+    transparent: true, opacity: 0.85, side: THREE.DoubleSide,
   });
+  mat.color = waterColor;
   const mesh = new THREE.Mesh(geo, mat);
   mesh.rotation.x = -Math.PI / 2;
-  mesh.position.set(def.x, 0.25, 0);
+  // 护岸顶高与地形河缘一致，初始水面维持既有水位映射的零点。
+  const bankHeight = 0.25 / 0.65;
+  const surfaceHeight = bankHeight * 0.65;
+  mesh.position.set(def.x, surfaceHeight, 0);
   scene.add(mesh);
 
   return {
     mesh, geo, mat, def, phase: def.phase,
-    curHeight: 0.25, targetHeight: 0.25,   // 水面整体高度（随 waterLevel）
-    curAmp: 0.07, targetAmp: 0.07,          // 波动幅度（洪水预警加大）
+    curHeight: surfaceHeight, targetHeight: surfaceHeight,
+    curAmp: 0.07, targetAmp: 0.07,
   };
 }
 
@@ -500,6 +612,7 @@ function animate() {
     m.seg.curHeight += (m.seg.targetHeight - m.seg.curHeight) * Math.min(1, dt * 3);
     m.seg.curAmp += (m.seg.targetAmp - m.seg.curAmp) * Math.min(1, dt * 3);
     m.seg.mesh.position.y = m.seg.curHeight;
+    m.seg.mat.uniforms.time.value = t;
 
     // 顶点波动（洪水预警时幅度加大）
     const posAttr = m.seg.geo.attributes.position;
