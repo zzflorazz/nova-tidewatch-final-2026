@@ -12,3 +12,8 @@ data/*.db
 # Generated simulated training/contract datasets
 data/simulated_candidates.jsonl
 data/simulated_contract.jsonl
+# 本地数据库备份、工具上传目录与打包文件不入库
+data/*.bak*
+data/*-bak
+.uploads/
+project.zip
