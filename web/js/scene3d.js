@@ -121,6 +121,9 @@ function initScene() {
     markers[def.id] = buildReach(def);
   });
 
+  // 护岸与跌水堰只在初始化时创建，不参与数据状态更新。
+  buildRiverStructures();
+
   // 水闸（空间对象装饰）
   buildGate(11, bendZ(11));
 
@@ -277,9 +280,9 @@ function drawLabel(labelObj, def, d) {
   const color = (d && WATER_COLOR_CSS[d.status]) || '#3a5f8a';
 
   roundRect(ctx, 8, 8, W - 16, H - 16, 26);
-  ctx.fillStyle = 'rgba(19, 34, 56, 0.92)';
+  ctx.fillStyle = 'rgba(10, 22, 36, 0.72)';
   ctx.fill();
-  ctx.lineWidth = 4;
+  ctx.lineWidth = 1;
   ctx.strokeStyle = color;
   ctx.stroke();
 
@@ -334,12 +337,12 @@ function buildReach(def) {
   group.position.set(def.x, 0, bendZ(def.x));
   group.userData.reachId = def.id;
 
-  // 监测桩
+  // 低矮监测底座保留 pole 对象，避免实体桩遮住细光柱。
   const pole = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.22, 0.32, 3.0, 12),
+    new THREE.CylinderGeometry(0.22, 0.32, 0.12, 12),
     new THREE.MeshPhongMaterial({ color: 0x7c8fa8 })
   );
-  pole.position.y = 1.5;
+  pole.position.y = 0.06;
   pole.userData.reachId = def.id;
   group.add(pole);
 
@@ -347,9 +350,36 @@ function buildReach(def) {
   const beaconMat = new THREE.MeshPhongMaterial({
     color: UNKNOWN_COLOR, emissive: UNKNOWN_COLOR, emissiveIntensity: 0.35,
   });
-  const beacon = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.68, 0.9, 16), beaconMat);
-  beacon.position.y = 3.45;
+  // 状态圆点仍保留 color/emissive 接口，子对象按固定顺序保存视觉组件。
+  const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 8), beaconMat);
+  beacon.position.y = 4.15;
   beacon.userData.reachId = def.id;
+  const halo = new THREE.Mesh(new THREE.TorusGeometry(1.8, 0.05, 8, 48),
+    new THREE.MeshBasicMaterial({ color: UNKNOWN_COLOR, transparent: true, opacity: 0.55,
+      blending: THREE.AdditiveBlending, depthWrite: false }));
+  // 标注光效按覆盖层显示，固定低位光环不被透明水面深度遮掉。
+  halo.material.depthTest = false;
+  halo.renderOrder = 8;
+  halo.rotation.x = -Math.PI / 2;
+  halo.position.y = 0.14 - beacon.position.y;
+  const beamGeo = new THREE.CylinderGeometry(0.06, 0.06, 4, 10, 8, true);
+  const beamColors = [];
+  for (let i = 0; i < beamGeo.attributes.position.count; i++) {
+    const fade = 1 - (beamGeo.attributes.position.getY(i) + 2) / 4;
+    beamColors.push(fade, fade, fade);
+  }
+  beamGeo.setAttribute('color', new THREE.Float32BufferAttribute(beamColors, 3));
+  const beam = new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({
+    color: UNKNOWN_COLOR, vertexColors: true, transparent: true, opacity: 0.32,
+    blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+  }));
+  beam.material.depthTest = false;
+  beam.renderOrder = 8;
+  beam.position.y = 2.1 - beacon.position.y;
+  const shell = new THREE.Mesh(new THREE.SphereGeometry(0.26, 12, 8),
+    new THREE.MeshBasicMaterial({ color: UNKNOWN_COLOR, transparent: true, opacity: 0.18,
+      blending: THREE.AdditiveBlending, depthWrite: false }));
+  beacon.add(halo, beam, shell);
   group.add(beacon);
 
   // 水位指示柱（高度 = waterLevel 归一化）
@@ -375,13 +405,13 @@ function buildReach(def) {
 
   // 标签（CanvasTexture sprite）
   const label = makeSprite(512, 192, 5.2, 1.95);
-  label.sprite.position.set(0, 4.9, 0);
+  label.sprite.position.set(0, 5.5, 0);
   drawLabel(label, def, null);
   group.add(label.sprite);
 
   // 事件状态牌
   const evSprite = makeSprite(512, 96, 4.6, 0.86);
-  evSprite.sprite.position.set(0, 6.4, 0);
+  evSprite.sprite.position.set(0, 7.0, 0);
   evSprite.sprite.visible = false;
   group.add(evSprite.sprite);
 
@@ -424,24 +454,65 @@ function buildReach(def) {
   return obj;
 }
 
-/** 水闸（空间对象装饰） */
+// 河心切线对应的横河方向，供闸门和堰体共用。
+function crossRiverAngle(x) {
+  return Math.atan2(1, 3.5 * 0.12 * Math.cos(x * 0.12));
+}
+
+// 护岸采用六米箱体交叠拼接，墙顶 0.4 米，避免遮挡水面和标注。
+function buildRiverStructures() {
+  const wallMat = new THREE.MeshStandardMaterial({ color: 0xb9bcb4, roughness: 0.9, metalness: 0 });
+  const capMat = new THREE.MeshStandardMaterial({ color: 0xd7d9d2, roughness: 0.9, metalness: 0 });
+  const wallGeo = new THREE.BoxGeometry(6, 1.6, 0.5);
+  const capGeo = new THREE.BoxGeometry(6, 0.18, 0.66);
+  // 五米中心间距为弯曲接头留交叠，端段覆盖到 ±70 米之外。
+  for (let x = -67.5; x <= 67.5; x += 5) {
+    const angle = -Math.atan(3.5 * 0.12 * Math.cos(x * 0.12));
+    for (let side = -1; side <= 1; side += 2) {
+      const wall = new THREE.Mesh(wallGeo, wallMat);
+      wall.position.set(x, -0.4, bendZ(x) + side * 5.0);
+      wall.rotation.y = angle;
+      wall.receiveShadow = true;
+      const cap = new THREE.Mesh(capGeo, capMat);
+      cap.position.set(x, 0.49, bendZ(x) + side * 5.0);
+      cap.rotation.y = angle;
+      scene.add(wall, cap);
+    }
+  }
+  const weirGeo = new THREE.BoxGeometry(9, 0.9, 0.6);
+  const pos = weirGeo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    if (pos.getY(i) > 0) pos.setY(i, pos.getY(i) + pos.getZ(i) * 0.12);
+  }
+  weirGeo.computeVertexNormals();
+  const weir = new THREE.Group();
+  weir.position.set(-8, 0, bendZ(-8));
+  weir.rotation.y = crossRiverAngle(-8);
+  weir.add(new THREE.Mesh(weirGeo, wallMat));
+  const stain = new THREE.Mesh(new THREE.BoxGeometry(8.9, 0.12, 0.025),
+    new THREE.MeshStandardMaterial({ color: 0x6f7a72, roughness: 0.9, metalness: 0 }));
+  stain.position.set(0, 0.22, 0.305);
+  weir.add(stain);
+  scene.add(weir);
+}
+
+/** 混凝土闸门横跨河心，两柱、横梁与闸板在接触处紧密相接。 */
 function buildGate(x, z) {
   const gate = new THREE.Group();
   gate.position.set(x, 0, z);
-  const base = new THREE.Mesh(
-    new THREE.BoxGeometry(3.4, 0.6, 1.2),
-    new THREE.MeshPhongMaterial({ color: 0x5b6c80 })
-  );
-  base.position.y = 1.6;
-  gate.add(base);
-  [-1.5, 1.5].forEach((dx) => {
-    const pillar = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.3, 0.3, 3.4, 10),
-      new THREE.MeshPhongMaterial({ color: 0x40536a })
-    );
-    pillar.position.set(dx, 1.7, 0);
+  gate.rotation.y = crossRiverAngle(x);
+  const material = new THREE.MeshStandardMaterial({ color: 0xcfd2cc, roughness: 0.88, metalness: 0 });
+  const pillarGeo = new THREE.BoxGeometry(0.5, 4, 0.5);
+  [-1.55, 1.55].forEach((dx) => {
+    const pillar = new THREE.Mesh(pillarGeo, material);
+    pillar.position.set(dx, 2, 0);
     gate.add(pillar);
   });
+  const crossbeam = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.5, 0.9), material);
+  crossbeam.position.y = 3.75;
+  const board = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.2, 0.25), material);
+  board.position.y = 0.25 + 2.2 / 2;
+  gate.add(crossbeam, board);
   scene.add(gate);
 }
 
@@ -638,6 +709,20 @@ function animate() {
       m.beacon.material.emissiveIntensity = 0.35;
       m.beacon.scale.set(1, 1, 1);
     }
+
+    // 标注呼吸复用已创建的子对象；抵消原信标闪烁缩放，保持光环半径范围。
+    const halo = m.beacon.children[0], beam = m.beacon.children[1], shell = m.beacon.children[2];
+    const selected = selectedReach === def.id;
+    const brightness = selected ? 1.6 : 1.0;
+    const period = selected ? 1.6 : 2.4;
+    const breath = 1.06 + 0.06 * Math.sin(t * Math.PI * 2 / period + def.phase);
+    halo.scale.setScalar(breath / m.beacon.scale.x);
+    halo.material.opacity = 0.55 * brightness;
+    beam.material.opacity = 0.32 * brightness;
+    shell.material.opacity = 0.18 * brightness;
+    halo.material.color.copy(m.beacon.material.color);
+    beam.material.color.copy(m.beacon.material.color);
+    shell.material.color.copy(m.beacon.material.color);
 
     // 光圈浮在水面波动之上
     m.ring.position.y = m.seg.curHeight + m.seg.curAmp + 0.06;
