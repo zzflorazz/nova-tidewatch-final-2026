@@ -339,3 +339,58 @@ document.addEventListener('DOMContentLoaded', () => {
   fetchInitialState();
   fetchInitialEvents();
 });
+
+// ===================== 监测首页展示联动 =====================
+
+/** 复用已有 DOM 更新 KPI，不新增订阅、请求或观测状态。 */
+function initMonitorLayout() {
+  const content = document.getElementById('mon-content');
+  if (!content) return;
+  const photo = document.getElementById('mon-hero-image');
+  photo.onload = () => { photo.parentElement.hidden = false; };
+  photo.onerror = () => { photo.parentElement.hidden = true; };
+  photo.src = photo.dataset.monSrc;
+
+  window.monitorReachSelected = (reachId) => {
+    document.querySelectorAll('.mon-reaches .card').forEach(card => {
+      card.classList.toggle('mon-selected', card.id === 'card-' + reachId);
+    });
+  };
+
+  const reach = document.getElementById('priority-reach');
+  const list = document.getElementById('event-list');
+  const cards = document.getElementById('mon-reaches');
+  let eventDataLoaded = list.querySelector('.event-card') !== null;
+  const set = (id, text) => { document.getElementById(id).textContent = text; };
+  const readNumber = (card, field) => {
+    const text = card?.querySelector('[data-field="' + field + '"]')?.textContent.trim();
+    return text && Number.isFinite(Number(text)) ? text : '—';
+  };
+  function updateKpis() {
+    const text = reach.textContent.trim();
+    const reachId = REACH_IDS.find(id => text.startsWith(id));
+    const card = reachId ? document.getElementById('card-' + reachId) : null;
+    set('mon-kpi-reach', text || '—');
+    set('mon-kpi-water', readNumber(card, 'waterLevel'));
+    set('mon-kpi-turbidity', readNumber(card, 'turbidity'));
+    set('mon-kpi-events', eventDataLoaded
+      ? String(list.querySelectorAll('.event-card:not([data-state="CLOSED"]):not([data-state="RECOVERED"])').length)
+      : '—');
+  }
+  function markBadges() {
+    document.querySelectorAll('.badge, .event-badge').forEach(badge => {
+      const color = getComputedStyle(badge).backgroundColor;
+      badge.dataset.status = ({'rgb(250, 173, 20)': 'amber', 'rgb(82, 196, 26)': 'green',
+        'rgb(245, 34, 45)': 'red', 'rgb(19, 194, 194)': 'cyan'})[color] || 'idle';
+    });
+  }
+  new MutationObserver(updateKpis).observe(reach, {childList: true, subtree: true});
+  new MutationObserver(() => { updateKpis(); markBadges(); }).observe(cards,
+    {childList: true, subtree: true, attributes: true, attributeFilter: ['style']});
+  new MutationObserver(() => { eventDataLoaded = true; updateKpis(); markBadges(); }).observe(list,
+    {childList: true, subtree: true});
+  updateKpis();
+  markBadges();
+}
+
+document.addEventListener('DOMContentLoaded', initMonitorLayout);
