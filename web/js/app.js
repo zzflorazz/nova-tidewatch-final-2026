@@ -93,6 +93,8 @@ function renderCard(reachId, data, opts) {
     badge.style.background = getStatusColor(status);
   }
   card.style.setProperty('--c', getStatusColor(status));
+  card.style.setProperty('--level', Number.isFinite(Number(data.waterLevel)) ? Number(data.waterLevel) : 0);
+  card.style.setProperty('--turbidity', Number.isFinite(Number(data.turbidity)) ? Number(data.turbidity) : 0);
 
   setOnline(card, opts.online === undefined ? true : !!opts.online);
   return status;

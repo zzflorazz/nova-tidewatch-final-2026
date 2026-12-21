@@ -9,12 +9,15 @@
 <script src="js/rules.js"></script>
 <script src="js/mqtt_client.js"></script>
 <script src="js/app.js"></script>
+<script src="vendor/three.min.js"></script>
+<script src="vendor/OrbitControls.js"></script>
+<script src="js/scene3d.js" defer></script>
 </head>
-<body>
-
-  <header class="topbar">
+<body class="mon-layout">
+  <header class="topbar mon-topbar" id="mon-overview">
     <h1>TideWatch 河道水位水质智能监测系统</h1>
     <div class="top-right">
+      <span class="mon-current-view">监测视图</span>
       <a class="trace-link" href="../workbench/">异常溯源工作台</a>
       <span class="conn">
         <span id="conn-dot" class="conn-dot connecting"></span>
@@ -23,25 +26,10 @@
       <span class="last-update">最后更新：<span id="last-update">—</span></span>
     </div>
   </header>
-  <p class="site-purpose">本页展示实时监测与规则告警；告警后的溯源分析在「异常溯源工作台」。监测台看「哪里异常」，工作台看「来源在哪、下一步查哪」。</p>
-
-  <div id="disconnect-banner" class="banner hidden">⚠ MQTT 连接已断开，正在自动重连 …</div>
-
-  <section class="priority-panel">
-    <div class="priority-label">当前优先关注</div>
-    <div class="priority-reach" id="priority-reach">—</div>
-    <div class="priority-reason" id="priority-reason">等待数据…</div>
-    <div class="priority-score">优先度：<span id="priority-score">—</span></div>
-  </section>
-
-  <section class="event-panel">
-    <h3>事件管理</h3>
-    <div class="event-list" id="event-list">
-      <div class="event-empty">暂无事件</div>
-    </div>
-  </section>
-
-  <main class="grid">
+<div id="disconnect-banner" class="banner hidden">MQTT 连接已断开，正在自动重连</div>
+<section id="mon-scene" class="mon-scene" hidden><img id="mon-scene-photo" alt="自建演示场地河道" data-mon-src="assets/photo-river.jpg"><span class="mon-photo-caption">实景 · 自建演示场地</span></section>
+<section id="mon-viewer" class="mon-viewer" aria-label="河道三维主视图"><div id="container" class="mon-container"></div><div class="mon-legend"><span class="mon-normal">正常</span><span class="mon-warning">高水位</span><span class="mon-flood">洪水</span><span class="mon-turbid">浑浊</span></div></section>
+<section id="mon-reaches" class="grid mon-reaches" aria-label="断面读数">
 
     <article class="card" id="card-reach-a">
       <div class="card-head">
@@ -60,6 +48,7 @@
         <span class="badge" data-field="status">暂无数据</span>
         <span class="time" data-field="time">—</span>
       </div>
+      <div class="mon-ruler" aria-label="水位刻度：0至10米，警戒7米，洪水8.5米"><span class="mon-ruler-top">10m</span><span class="mon-threshold mon-threshold-warn">7.0</span><span class="mon-threshold mon-threshold-danger">8.5</span><i class="mon-level-pointer"></i><span class="mon-ruler-bottom">0m</span></div>
     </article>
 
     <article class="card" id="card-reach-b">
@@ -79,6 +68,7 @@
         <span class="badge" data-field="status">暂无数据</span>
         <span class="time" data-field="time">—</span>
       </div>
+      <div class="mon-ruler" aria-label="水位刻度：0至10米，警戒7米，洪水8.5米"><span class="mon-ruler-top">10m</span><span class="mon-threshold mon-threshold-warn">7.0</span><span class="mon-threshold mon-threshold-danger">8.5</span><i class="mon-level-pointer"></i><span class="mon-ruler-bottom">0m</span></div>
     </article>
 
     <article class="card" id="card-reach-c">
@@ -98,15 +88,70 @@
         <span class="badge" data-field="status">暂无数据</span>
         <span class="time" data-field="time">—</span>
       </div>
+      <div class="mon-ruler" aria-label="水位刻度：0至10米，警戒7米，洪水8.5米"><span class="mon-ruler-top">10m</span><span class="mon-threshold mon-threshold-warn">7.0</span><span class="mon-threshold mon-threshold-danger">8.5</span><i class="mon-level-pointer"></i><span class="mon-ruler-bottom">0m</span></div>
     </article>
 
-  </main>
-
-  <footer class="footer">
+</section>
+  <section class="priority-panel mon-priority" id="mon-priority">
+    <div class="priority-label">当前优先关注</div>
+    <div class="priority-reach" id="priority-reach">—</div>
+    <div class="priority-reason" id="priority-reason">等待数据…</div>
+    <div class="priority-score">优先度：<span id="priority-score">—</span></div>
+  </section>
+  <section class="event-panel mon-events" id="mon-events">
+    <h3>事件管理</h3>
+    <div class="event-list" id="event-list">
+      <div class="event-empty">暂无事件</div>
+    </div>
+  </section>
+  <footer class="footer mon-about" id="mon-about">
+    本页展示实时监测与规则告警；告警后的溯源分析在「异常溯源工作台」。<br>
     数据源：MQTT <code>tidewatch/+/data</code>（实时）｜ 初始快照：<code>http://localhost:8000/api/state</code><br>
     统一判级规则：waterLevel ≥ 8.5 洪水预警 ｜ ≥ 7.0 高水位警戒 ｜ turbidity ≥ 60 水质浑浊 ｜ 其余 正常<br>
     TideWatch 综合工程作品 · Web 监测台（D1）· 所有更新由 MQTT 消息驱动
   </footer>
-
+<nav class="mon-track" aria-label="监测章节"><button class="mon-track-node" data-mon-target="mon-overview" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10"/></svg><span>01 概览</span></button><button class="mon-track-node" data-mon-target="mon-viewer" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10"/></svg><span>02 河道主视图</span></button><button class="mon-track-node" data-mon-target="mon-reaches" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10"/></svg><span>03 断面读数</span></button><button class="mon-track-node" data-mon-target="mon-priority" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10"/></svg><span>04 优先关注</span></button><button class="mon-track-node" data-mon-target="mon-events" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10"/></svg><span>05 事件</span></button><button class="mon-track-node" data-mon-target="mon-about" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10"/></svg><span>06 说明</span></button><div id="mon-track-position" class="mon-track-position">01 / 06</div></nav>
+<div class="mon-scroll-progress" aria-hidden="true"><span id="mon-scroll-progress-value"></span></div>
+<script>
+(function () {
+  const photo = document.getElementById('mon-scene-photo');
+  photo.onload = () => { photo.parentElement.hidden = false; };
+  photo.onerror = () => { photo.parentElement.hidden = true; };
+  photo.src = photo.dataset.monSrc;
+  window.monitorReachSelected = (reachId) => {
+    document.querySelectorAll('.mon-reaches .card').forEach(card => {
+      card.classList.toggle('mon-selected', card.id === 'card-' + reachId);
+    });
+  };
+  const nodes = Array.from(document.querySelectorAll('.mon-track-node'));
+  const sections = nodes.map(node => document.getElementById(node.dataset.monTarget));
+  function updateTrack() {
+    // 取"顶部已越过视口 60% 线"的最后一个区块；页面较短时也能逐段推进。
+    const boundary = innerHeight * 0.6;
+    let index = 0;
+    sections.forEach((section, i) => {
+      if (section.getBoundingClientRect().top <= boundary) index = i;
+    });
+    if (scrollY <= 1) index = 0;
+    nodes.forEach((node, i) => { node.classList.toggle('mon-active', i === index); node.setAttribute('aria-current', i === index ? 'step' : 'false'); });
+    document.getElementById('mon-track-position').textContent = String(index + 1).padStart(2, '0') + ' / 06';
+    const available = document.documentElement.scrollHeight - innerHeight;
+    document.getElementById('mon-scroll-progress-value').style.width = (available > 0 ? scrollY / available * 100 : 0) + '%';
+  }
+  const observer = new IntersectionObserver(updateTrack, {threshold: [0, 0.2, 0.6, 1]});
+  sections.forEach(section => observer.observe(section));
+  addEventListener('scroll', updateTrack, {passive: true});
+  nodes.forEach(node => node.addEventListener('click', () => document.getElementById(node.dataset.monTarget).scrollIntoView({behavior: 'smooth', block: 'start'})));
+  function markBadges() {
+    document.querySelectorAll('.badge, .event-badge').forEach(badge => {
+      const color = getComputedStyle(badge).backgroundColor;
+      badge.dataset.status = ({'rgb(250, 173, 20)':'amber', 'rgb(82, 196, 26)':'green', 'rgb(245, 34, 45)':'red', 'rgb(19, 194, 194)':'cyan'})[color] || 'idle';
+    });
+  }
+  new MutationObserver(markBadges).observe(document.getElementById('mon-reaches'), {subtree:true, childList:true, attributes:true, attributeFilter:['style']});
+  new MutationObserver(markBadges).observe(document.getElementById('event-list'), {subtree:true, childList:true, attributes:true, attributeFilter:['style']});
+  markBadges(); updateTrack();
+})();
+</script>
 </body>
 </html>

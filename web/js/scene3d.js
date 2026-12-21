@@ -1,3 +1,4 @@
+(function () {
 // TideWatch 3D 数字空间（E1）
 // Three.js r128（CDN，非模块）+ OrbitControls
 // 3 个断面各占河道一段：水面颜色/高度随 status/waterLevel 变化，洪水预警闪烁+波动，
@@ -60,15 +61,17 @@ function initScene() {
 
   renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  renderer.setSize(window.innerWidth, window.innerHeight);
+  const width = container.clientWidth || window.innerWidth, height = container.clientHeight || window.innerHeight;
+  renderer.setSize(width, height);
   container.appendChild(renderer.domElement);
 
   scene = new THREE.Scene();
   scene.background = new THREE.Color(0x0a1628);
   scene.fog = new THREE.Fog(0x0a1628, 75, 160);
 
-  camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 500);
-  camera.position.set(0, 17, 36);
+  camera = new THREE.PerspectiveCamera(50, width / height, 0.1, 500);
+  if (width / height < 1.6) camera.position.set(0, 20, 42);
+  else camera.position.set(0, 17, 36);
 
   if (typeof THREE.OrbitControls === 'function') {
     controls = new THREE.OrbitControls(camera, renderer.domElement);
@@ -127,6 +130,7 @@ function initScene() {
   // 水闸（空间对象装饰）
   buildGate(11, bendZ(11));
 
+  new ResizeObserver(onResize).observe(container);
   window.addEventListener('resize', onResize);
   animate();
   console.log('[3d] 场景初始化完成');
@@ -590,9 +594,10 @@ function updatePanel() {
 
   const stEl = document.getElementById('p-status');
   const color = WATER_COLOR_CSS[d.status] || '#6b7280';
-  stEl.innerHTML = `<span class="chip" style="background:${color}">${d.status}</span>`;
+  if (stEl) stEl.innerHTML = `<span class="chip" style="background:${color}">${d.status}</span>`;
 
   const evEl = document.getElementById('p-event');
+  if (!evEl) return;
   const ev = latestEvent[selectedReach];
   if (!ev || ev.state === 'CLOSED') {
     evEl.textContent = '无';
@@ -611,14 +616,16 @@ function selectReach(reachId) {
     if (m) m.selRing.visible = (def.id === reachId);
   });
   updatePanel();
+  if (typeof window.monitorReachSelected === 'function') window.monitorReachSelected(reachId);
   console.log(`[3d] 选中断面: ${reachId}`);
 }
 
 // ===================== 交互（Raycaster） =====================
 
 function updatePointer(e) {
-  pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
-  pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+  const rect = renderer.domElement.getBoundingClientRect();
+  pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+  pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
 }
 
 function pickReach(e) {
@@ -638,6 +645,7 @@ function initInteraction() {
 
   el.addEventListener('pointermove', (e) => {
     const rid = pickReach(e);
+    if (!tt) { el.style.cursor = rid ? 'pointer' : 'grab'; return; }
     if (rid) {
       const d = latestData[rid];
       tt.innerHTML = d
@@ -750,9 +758,11 @@ function animate() {
 }
 
 function onResize() {
-  camera.aspect = window.innerWidth / window.innerHeight;
+  const container = document.getElementById('container');
+  const width = container.clientWidth || window.innerWidth, height = container.clientHeight || window.innerHeight;
+  camera.aspect = width / height;
   camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setSize(width, height);
 }
 
 // ===================== MQTT =====================
@@ -888,8 +898,8 @@ function init() {
       markers[rid].beacon.getWorldPosition(v);
       v.project(camera);
       return {
-        x: (v.x * 0.5 + 0.5) * window.innerWidth,
-        y: (-v.y * 0.5 + 0.5) * window.innerHeight,
+        x: renderer.domElement.getBoundingClientRect().left + (v.x * 0.5 + 0.5) * renderer.domElement.clientWidth,
+        y: renderer.domElement.getBoundingClientRect().top + (-v.y * 0.5 + 0.5) * renderer.domElement.clientHeight,
       };
     },
   };
@@ -900,3 +910,5 @@ if (document.readyState === 'loading') {
 } else {
   init();
 }
+
+})();

@@ -482,3 +482,43 @@ body {
   font-size: 12px;
   line-height: 1.6;
 }
+
+/* 监测主视图：只追加带 mon 前缀的界面样式。 */
+.mon-layout { padding-right: 72px; }
+.mon-topbar { padding: var(--space); position: relative; }
+.mon-topbar h1 { font-size: 20px; }
+.mon-current-view { color: var(--text-0); font-size: 14px; }
+.mon-scene { position: relative; height: 220px; margin: var(--space); overflow: hidden; }
+.mon-scene img { width: 100%; height: 100%; object-fit: cover; }
+.mon-scene[hidden] { display: none; }
+.mon-photo-caption { position: absolute; right: 16px; bottom: 16px; font-size: 12px; background: var(--bg-0); padding: 0 var(--space); }
+.mon-viewer { height: 56vh; min-height: 420px; position: relative; background: var(--bg-0); }
+.mon-container { width: 100%; height: 100%; overflow: hidden; }
+.mon-container canvas { display: block; }
+.mon-legend { position: absolute; right: 16px; bottom: 16px; display: flex; gap: 16px; padding: var(--space); background: var(--bg-1); border: 1px solid var(--line); font-size: 12px; pointer-events: none; }
+.mon-legend span::before { content: ''; display: inline-block; width: 6px; height: 6px; background: currentColor; margin-right: 6px; }
+.mon-normal { color: var(--status-ok); }.mon-warning { color: var(--status-warn); }.mon-flood { color: var(--status-danger); }.mon-turbid { color: var(--status-turbid); }
+.mon-reaches { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); max-width: none; padding: 0; gap: 0; border-block: 1px solid var(--line); }
+.mon-reaches .card { border: 0; border-right: 1px solid var(--line); border-radius: 0; padding: var(--space); background: var(--bg-1); position: relative; min-width: 0; }
+.mon-reaches .card:last-child { border-right: 0; }
+.mon-reaches .card.mon-selected { background: var(--bg-2); outline: 2px solid var(--accent); outline-offset: -2px; }
+.mon-reaches .hero { margin: 4px 0; }.mon-reaches .metrics { margin: 0; gap: 16px; }
+.mon-reaches .metric { padding: 0; background: none; border: 0; }.mon-reaches .card-foot { padding-right: 70px; }
+.mon-reaches .badge { padding: 0 var(--space); line-height: 24px; }
+.mon-ruler { position: absolute; right: 16px; bottom: 16px; height: 88px; width: 48px; border-left: 1px solid var(--line-strong); font: 12px var(--font-num); }
+.mon-ruler-top { position: absolute; top: -6px; left: 5px; }.mon-ruler-bottom { position: absolute; bottom: -6px; left: 5px; }
+.mon-threshold { position: absolute; height: 0; line-height: 12px; width: 100%; border-top: 1px dashed var(--line-strong); font-size: 12px; left: 0; }
+.mon-threshold-warn { bottom: 70%; }.mon-threshold-danger { bottom: 85%; }
+.mon-level-pointer { position: absolute; left: -5px; bottom: clamp(0%,calc(var(--level,0) * 10%),100%); width: 10px; height: 2px; background: var(--c,var(--status-idle)); }
+.mon-priority { max-width: none; margin: 0; padding: var(--space); border: 0; border-bottom: 1px solid var(--line); border-radius: 0; }
+.mon-events { max-width: none; max-height: 320px; margin: 16px; display: flex; flex-direction: column; }.mon-events #event-list { max-height: 320px; min-height: 0; overflow-y: auto; }.mon-events .event-card { flex-shrink: 0; }
+.mon-layout .event-badge[data-status="amber"],.mon-layout .event-badge[data-status="green"],.mon-layout .badge[data-status="amber"],.mon-layout .badge[data-status="green"] { color: #101820; }
+.mon-layout .event-badge[data-status="red"],.mon-layout .event-badge[data-status="cyan"],.mon-layout .badge[data-status="red"],.mon-layout .badge[data-status="cyan"] { color: #fff; }
+.mon-track { position: fixed; right: 0; top: 20vh; width: 56px; z-index: 20; border-left: 1px solid var(--line); display: flex; flex-direction: column; gap: 24px; padding: 16px 0; color: var(--text-2); }
+.mon-track-node { position: relative; border: 0; padding: 0; color: inherit; background: none; cursor: pointer; font: 12px var(--font-ui); }
+.mon-track-node svg { width: 14px; height: 14px; display: block; margin: 0 auto 4px; fill: none; stroke: currentColor; stroke-width: 1.5; }
+.mon-track-node span { display: block; overflow-wrap: anywhere; }.mon-track-node.mon-active { color: var(--text-0); }.mon-track-node.mon-active::before { content: ''; position: absolute; left: -1px; width: 12px; height: 2px; background: var(--text-0); top: 6px; }
+.mon-track-position { font: 12px var(--font-num); text-align: center; }.mon-scroll-progress { display: none; }
+.mon-layout section,.mon-about { scroll-margin-top: 16px; }
+@media(max-width:900px) { .mon-layout { padding-right: 0; }.mon-track { display: none; }.mon-scroll-progress { display: block; position: fixed; top: 0; left: 0; right: 0; height: 2px; z-index: 30; background: var(--line); }.mon-scroll-progress span { display: block; height: 2px; background: var(--text-1); width: 0; }.mon-reaches .card-foot { flex-wrap: wrap; }.mon-reaches .reach-pos { display: block; }.mon-legend { gap: 8px; padding: 0 16px; } }
+@media(max-width:600px) { .mon-reaches { grid-template-columns: 1fr; }.mon-reaches .card { border-right: 0; border-bottom: 1px solid var(--line); }.mon-topbar { align-items: flex-start; }.mon-legend { font-size: 12px; } }
