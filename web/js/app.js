@@ -163,6 +163,7 @@ function onMessage(data) {
     console.warn('[app] 忽略未知断面消息:', data && data.reachId);
     return;
   }
+  recordMonitorTrend(data);
   handleReachData(data.reachId, data, { online: true });
   updateLastUpdate();
   updatePriority();
@@ -170,6 +171,7 @@ function onMessage(data) {
 }
 
 function setConnStatus(connected) {
+  monitorTrendConnected = Boolean(connected);
   const dot = document.getElementById('conn-dot');
   const text = document.getElementById('conn-text');
   const banner = document.getElementById('disconnect-banner');
@@ -347,9 +349,11 @@ function initMonitorLayout() {
   const content = document.getElementById('mon-content');
   if (!content) return;
   const photo = document.getElementById('mon-hero-image');
-  photo.onload = () => { photo.parentElement.hidden = false; };
-  photo.onerror = () => { photo.parentElement.hidden = true; };
-  photo.src = photo.dataset.monSrc;
+  if (photo) {
+    photo.onload = () => { document.getElementById('mon-hero').hidden = false; };
+    photo.onerror = () => { document.getElementById('mon-hero').hidden = true; };
+    if (!photo.getAttribute('src')) photo.src = photo.dataset.monSrc;
+  }
 
   window.monitorReachSelected = (reachId) => {
     document.querySelectorAll('.mon-reaches .card').forEach(card => {
@@ -376,6 +380,7 @@ function initMonitorLayout() {
     set('mon-kpi-events', eventDataLoaded
       ? String(list.querySelectorAll('.event-card:not([data-state="CLOSED"]):not([data-state="RECOVERED"])').length)
       : '—');
+    updateMonitorContext(reachId, card, eventDataLoaded);
   }
   function markBadges() {
     document.querySelectorAll('.badge, .event-badge').forEach(badge => {
@@ -391,6 +396,207 @@ function initMonitorLayout() {
     {childList: true, subtree: true});
   updateKpis();
   markBadges();
+  initMonitorTrends();
 }
 
 document.addEventListener('DOMContentLoaded', initMonitorLayout);
+// ===================== 监测首页趋势与读数上下文 =====================
+
+/** 从现有 judge 比较常量读取阈值；解析失败显示缺省，不复制判级算法。 */
+function readMonitorRuleLimits() {
+  const source = typeof judge === 'function' ? judge.toString() : '';
+  const read = field => Array.from(source.matchAll(new RegExp('\\b' + field + '\\s*>=\\s*(\\d+(?:\\.\\d+)?)', 'g')), match => Number(match[1]));
+  const water = Array.from(new Set(read('waterLevel'))).sort((a, b) => a - b);
+  const turbidity = read('turbidity');
+  return Object.freeze({ water: water[0] ?? null, flood: water[1] ?? null, turbidity: turbidity[0] ?? null });
+}
+
+const MONITOR_RULE_LIMITS = readMonitorRuleLimits();
+const monitorTrendBuffers = Object.fromEntries(REACH_IDS.map(id => [id, { values: new Array(30), next: 0, size: 0 }]));
+let monitorTrendConnected = false, monitorChartState = null, monitorPlotFrame = null, monitorPlotQueue = [];
+
+/** 只保存真实推送的最近三十条；环形缓冲不改消息与原业务状态。 */
+function recordMonitorTrend(data) {
+  if (!monitorTrendConnected || !monitorTrendBuffers[data.reachId]) return;
+  const number = value => value !== null && value !== undefined && String(value).trim() !== '' && Number.isFinite(Number(value)) ? Number(value) : null;
+  const receivedAt = Date.now();
+  const eventTime = typeof data.time === 'string' ? Date.parse(data.time.replace(' ', 'T')) : NaN;
+  const ring = monitorTrendBuffers[data.reachId];
+  ring.values[ring.next] = { water: number(data.waterLevel), turbidity: number(data.turbidity), receivedAt,
+    time: Number.isFinite(eventTime) ? eventTime : receivedAt };
+  ring.next = (ring.next + 1) % ring.values.length;
+  ring.size = Math.min(ring.size + 1, ring.values.length);
+  updateMonitorTrends();
+}
+
+/** 以推送顺序读取现有缓存，不补点、不外推。 */
+function monitorTrendSamples(reachId) {
+  const ring = monitorTrendBuffers[reachId];
+  return Array.from({ length: ring.size }, (_, index) => ring.values[(ring.next - ring.size + index + ring.values.length) % ring.values.length]);
+}
+
+/** KPI 的阈值、差值与进度均由规则和已渲染读数计算。 */
+function updateMonitorContext(reachId, card, eventDataLoaded) {
+  const set = (id, text) => { const element = document.getElementById(id); if (element) element.textContent = text; };
+  const read = field => {
+    const text = card?.querySelector('[data-field="' + field + '"]')?.textContent.trim();
+    return text && Number.isFinite(Number(text)) ? Number(text) : null;
+  };
+  const list = document.getElementById('event-list');
+  const active = Array.from(list.querySelectorAll('.event-card')).filter(event => !['CLOSED', 'RECOVERED'].includes(event.dataset.state));
+  const handling = active.filter(event => event.dataset.state === 'HANDLING').length;
+  const pending = active.filter(event => event.dataset.state === 'OPEN').length;
+  const badge = document.getElementById('mon-nav-event-count');
+  badge.textContent = eventDataLoaded ? String(active.length) : '';
+  badge.hidden = !eventDataLoaded || active.length === 0;
+  badge.title = '活动事件，不含已恢复和已关闭';
+  const short = reachId ? reachId.slice(-1).toUpperCase() : '—';
+  document.querySelectorAll('[data-mon-kpi-source]').forEach(element => { element.textContent = short; });
+  document.querySelector('#mon-kpi-events').closest('.mon-kpi').querySelector('[data-mon-kpi-source]').textContent = 'A / B / C';
+  const score = document.getElementById('priority-score').textContent.trim();
+  set('mon-context-reach', score && score !== '—' ? '优先度 ' + score + ' · 未设阈值' : '等待数据');
+  for (const [key, field, limit] of [['water', 'waterLevel', MONITOR_RULE_LIMITS.water], ['turbidity', 'turbidity', MONITOR_RULE_LIMITS.turbidity]]) {
+    const value = read(field);
+    const track = document.getElementById('mon-track-' + key);
+    const fill = track.querySelector('.mon-kpi-fill'), marker = track.querySelector('.mon-kpi-limit');
+    const valid = Number.isFinite(limit) && limit > 0;
+    const domain = valid ? Math.max(limit * 2, value ?? 0) : null;
+    fill.style.width = valid && value !== null ? Math.min(100, Math.max(0, value / domain * 100)) + '%' : '0';
+    marker.hidden = !valid;
+    if (valid) marker.style.left = limit / domain * 100 + '%';
+    const threshold = key === 'water' && valid ? limit.toFixed(1) : String(limit);
+    const gap = value === null ? '等待数据' : value < limit ? '距警戒 ' + (limit - value).toFixed(1) : '超 ' + (value - limit).toFixed(1);
+    set('mon-context-' + key, valid ? '阈值 ' + threshold + ' · ' + gap : '规则未提供阈值');
+  }
+  set('mon-context-events', eventDataLoaded ? handling + ' 处理中 · ' + pending + ' 待处理' : '等待事件数据');
+  document.querySelector('#mon-track-events .mon-kpi-fill').style.width = active.length ? handling / active.length * 100 + '%' : '0';
+  document.getElementById('mon-track-events').title = '处理中事件占活动事件比例；规则未设事件数量阈值';
+  REACH_IDS.forEach(id => {
+    const status = document.querySelector('#card-' + id + ' [data-field="status"]').textContent.trim();
+    const dot = document.querySelector('#mon-chain-' + id.slice(-1) + ' i');
+    dot.style.borderColor = getStatusColor(status);
+    dot.parentElement.title = id + '：' + status;
+  });
+  set('mon-reach-count', String(REACH_IDS.length));
+  set('mon-site-reaches', REACH_IDS.map(id => id.slice(-1).toUpperCase()).join(' / '));
+  const measured = (reachId ? [reachId] : REACH_IDS).map(monitorTrendSamples).find(samples => samples.length > 1);
+  const seconds = measured ? (measured[measured.length - 1].receivedAt - measured[measured.length - 2].receivedAt) / 1000 : null;
+  set('mon-push-frequency', seconds !== null && seconds > 0 ? seconds.toFixed(1) + ' s / 断面（实测）' : '—');
+}
+
+/** 一次性创建 SVG 图元；更新帧仅修改已有 polyline 的 points。 */
+function initMonitorTrends() {
+  if (monitorChartState || !document.getElementById('mon-chart-water')) return;
+  const make = (tag, attributes, parent) => {
+    const element = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    Object.entries(attributes).forEach(([key, value]) => element.setAttribute(key, value));
+    parent.appendChild(element);
+    return element;
+  };
+  monitorChartState = {};
+  for (const metric of ['water', 'turbidity']) {
+    const svg = document.getElementById('mon-chart-' + metric);
+    const group = svg.querySelector('.mon-chart-series');
+    const series = REACH_IDS.map((id, index) => Array.from({ length: 30 }, () => (metric === 'water'
+      ? make('polyline', {
+        class: 'mon-chart-line mon-series-' + id.slice(-1), points: '', 'aria-label': id
+      }, group)
+      : make('rect', {
+        class: 'mon-chart-bar mon-series-' + id.slice(-1),
+        x: 0, y: 0, width: 0, height: 0, 'aria-label': id
+      }, group))));
+    const limits = (metric === 'water' ? [MONITOR_RULE_LIMITS.water, MONITOR_RULE_LIMITS.flood] : [MONITOR_RULE_LIMITS.turbidity]).filter(Number.isFinite);
+    const thresholds = limits.map(limit => {
+      const line = make('polyline', { class: 'mon-chart-rule', points: '' }, svg.querySelector('.mon-chart-thresholds'));
+      const text = make('text', { x: 44, y: 0 }, svg.querySelector('.mon-chart-thresholds'));
+      text.textContent = metric === 'water' ? limit.toFixed(1) : limit + ' NTU';
+      return { limit, line, text };
+    });
+    monitorChartState[metric] = { svg, series, thresholds };
+  }
+  document.querySelectorAll('.mon-ruler').forEach(ruler => {
+    for (const [name, limit] of [['warn', MONITOR_RULE_LIMITS.water], ['danger', MONITOR_RULE_LIMITS.flood]]) {
+      const marker = ruler.querySelector('.mon-threshold-' + name);
+      marker.textContent = Number.isFinite(limit) ? limit.toFixed(1) : '—';
+      marker.hidden = !Number.isFinite(limit);
+      if (!marker.hidden) marker.style.bottom = limit / 10 * 100 + '%';
+    }
+  });
+  new ResizeObserver(updateMonitorTrends).observe(document.querySelector('.mon-trends'));
+  const clock = document.getElementById('mon-current-time');
+  const updateClock = () => { clock.textContent = new Date().toLocaleTimeString('zh-CN', { hour12: false, timeZone: 'Asia/Shanghai' }); };
+  updateClock();
+  setInterval(updateClock, 1000);
+  updateMonitorTrends();
+}
+
+/** 数据到达时准备几何，下一绘制帧只提交 points，不重建 SVG。 */
+function updateMonitorTrends() {
+  if (!monitorChartState) return;
+  const samples = REACH_IDS.map(monitorTrendSamples);
+  const all = samples.flat();
+  const minTime = all.length ? Math.min(...all.map(sample => sample.time)) : null;
+  const maxTime = all.length ? Math.max(...all.map(sample => sample.time)) : null;
+  const plotWidth = Math.max(1, monitorChartState.water.svg.clientWidth - 44);
+  const x = time => maxTime > minTime ? 40 + (time - minTime) / (maxTime - minTime) * plotWidth : 40 + plotWidth / 2;
+  const timeText = time => time === null ? '—' : new Date(time).toLocaleTimeString('zh-CN', { hour12: false, timeZone: 'Asia/Shanghai' });
+  monitorPlotQueue = [];
+  for (const metric of ['water', 'turbidity']) {
+    const chart = monitorChartState[metric];
+    chart.svg.setAttribute('viewBox', '0 0 ' + (plotWidth + 44) + ' 120');
+    chart.svg.querySelector('.mon-axis-end').setAttribute('x', plotWidth + 40);
+    chart.svg.querySelector('.mon-chart-empty').setAttribute('x', 40 + plotWidth / 2);
+    const values = all.map(sample => sample[metric]).filter(Number.isFinite);
+    const low = Math.min(0, ...values);
+    const high = Math.max(1, ...values, ...chart.thresholds.map(item => item.limit));
+    const ceiling = high + (high - low) * .12;
+    const y = value => 96 - (value - low) / (ceiling - low) * 84;
+    chart.svg.querySelector('.mon-chart-empty').style.display = values.length ? 'none' : '';
+    chart.svg.querySelector('.mon-axis-max').textContent = values.length ? ceiling.toFixed(metric === 'water' ? 1 : 0) : '—';
+    chart.svg.querySelector('.mon-axis-min').textContent = values.length ? String(low) : '—';
+    chart.svg.querySelector('.mon-axis-start').textContent = timeText(minTime);
+    chart.svg.querySelector('.mon-axis-end').textContent = timeText(maxTime);
+    chart.thresholds.forEach(item => {
+      monitorPlotQueue.push([item.line, '40,' + y(item.limit) + ' ' + (plotWidth + 40) + ',' + y(item.limit)]);
+      item.text.setAttribute('y', Math.max(10, y(item.limit) - 4));
+    });
+    samples.forEach((rows, index) => {
+      const nodes = chart.series[index];
+      if (metric === 'water') {
+        const runs = []; let run = [];
+        rows.forEach(sample => {
+          if (sample.water === null) { if (run.length) runs.push(run); run = []; }
+          else run.push(x(sample.time) + ',' + y(sample.water));
+        });
+        if (run.length) runs.push(run);
+        nodes.forEach((node, i) => {
+          const points = runs[i] || [];
+          // 单个观测以圆端点显示，不补第二个时刻或虚构历史样本。
+          monitorPlotQueue.push([node, points.length === 1 ? points[0] + ' ' + points[0] : points.join(' ')]);
+        });
+      } else {
+        const width = Math.max(2, Math.min(7, plotWidth / Math.max(1, ...samples.map(series => series.length)) / 4));
+        nodes.forEach((node, i) => {
+          const sample = rows[i];
+          if (!sample || sample.turbidity === null) { monitorPlotQueue.push([node, { width: 0 }]); return; }
+          const center = x(sample.time) + (index - 1) * (width + 1);
+          const top = y(sample.turbidity);
+          // 浊度用柱状：底边固定在水位零点，柱高按数值换算。
+          monitorPlotQueue.push([node, {
+            x: center - width / 2, y: top, width, height: Math.max(0, y(0) - top)
+          }]);
+        });
+      }
+    });
+  }
+  if (monitorPlotFrame === null) monitorPlotFrame = requestAnimationFrame(() => {
+    monitorPlotQueue.forEach(([node, value]) => {
+      if (value && typeof value === 'object') {
+        Object.entries(value).forEach(([name, raw]) => node.setAttribute(name, raw));
+      } else {
+        node.setAttribute('points', value);
+      }
+    });
+    monitorPlotFrame = null;
+  });
+}

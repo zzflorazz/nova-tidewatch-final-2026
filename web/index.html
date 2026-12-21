@@ -13,44 +13,58 @@
 <script src="vendor/OrbitControls.js"></script>
 <script src="js/scene3d.js" defer></script>
 </head>
-<body class="mon-layout">
+<body class="mon-layout" data-mon-rule-version="R-1.2">
   <aside class="mon-sidebar" aria-label="站点导航">
-    <div class="mon-brand"><strong>TideWatch</strong><span>多断面异常溯源</span></div>
+    <a class="mon-brand" href="./" aria-label="TideWatch 监测总览"><span class="mon-brand-name"><strong>Tide</strong><span>Watch</span></span><span class="mon-tide-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="mon-brand-caption">RIVER TRACE</span></a>
     <nav class="mon-navigation" aria-label="主导航">
-      <a class="mon-nav-item mon-nav-current" href="./" aria-current="page"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2h4v4H2z M8 2h4v4H8z M2 8h4v4H2z M8 8h4v4H8z"/></svg><span>监测总览</span></a>
-      <a class="mon-nav-item" href="./3d.html"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 4l5-2 5 2v6l-5 2-5-2z M2 4l5 2 5-2 M7 6v6"/></svg><span>河道 3D</span></a>
-      <a class="mon-nav-item" href="#mon-reaches"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 12V7 M7 12V2 M12 12V5"/></svg><span>断面读数</span></a>
-      <a class="mon-nav-item" href="../workbench/"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M9 9l3 3 M10 6a4 4 0 1 1-8 0 4 4 0 0 1 8 0"/></svg><span>溯源归因</span></a>
-      <a class="mon-nav-item" href="#mon-events"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M4 2h6v2H4z M3 3H2v9h10V3h-1 M4 7h6 M4 9h4"/></svg><span>事件记录</span></a>
-      <a class="mon-nav-item" href="./multimodal.html"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M1 3h8v8H1z M9 6l4-3v8L9 8"/></svg><span>多模态</span></a>
-      <a class="mon-nav-item" href="./compare.html"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 1v12 M11 1v12 M1 4h4 M9 9h4 M7 2v10"/></svg><span>规则对照</span></a>
-      <a class="mon-nav-item" href="#mon-about"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M7 6v4 M7 4v.1 M13 7A6 6 0 1 1 1 7a6 6 0 0 1 12 0"/></svg><span>说明与边界</span></a>
+      <div class="mon-nav-group"><h2>监测</h2>
+        <a class="mon-nav-item mon-nav-current" href="./" aria-current="page"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2h4v4H2z M8 2h4v4H8z M2 8h4v4H2z M8 8h4v4H8z"/></svg><span>监测总览</span></a>
+        <a class="mon-nav-item" href="./3d.html"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M1 11l3-4 3 2 3-6 3 2"/></svg><span>河道 3D</span></a>
+        <a class="mon-nav-item" href="#mon-reaches"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 12V7 M7 12V2 M12 12V5"/></svg><span>断面读数</span></a>
+      </div>
+      <div class="mon-nav-group"><h2>溯源</h2>
+        <a class="mon-nav-item" href="../workbench/"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M13 7A6 6 0 1 1 1 7a6 6 0 0 1 12 0 M7 3v4l3 2"/></svg><span>溯源归因</span></a>
+        <a class="mon-nav-item" href="#mon-events"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1l6 11H1z M7 5v3 M7 10v.1"/></svg><span>事件记录</span><span class="mon-event-count" id="mon-nav-event-count" hidden></span></a>
+        <a class="mon-nav-item" href="./multimodal.html"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M1 3h12v8H1z"/></svg><span>多模态</span></a>
+      </div>
+      <div class="mon-nav-group"><h2>参考</h2>
+        <a class="mon-nav-item" href="./compare.html"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M1 2h12v10H1z M7 2v10"/></svg><span>规则对照</span></a>
+        <a class="mon-nav-item" href="#mon-about"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M13 7A6 6 0 1 1 1 7a6 6 0 0 1 12 0 M7 6v4 M7 4v.1"/></svg><span>说明与边界</span></a>
+      </div>
     </nav>
-    <p class="mon-sidebar-note">左侧导航固定，右侧内容整块滚动。</p>
+    <div class="mon-reach-chain" aria-label="断面上下游顺序"><div class="mon-chain-track"><span class="mon-chain-node" id="mon-chain-a"><i></i>A</span><span class="mon-chain-link"></span><span class="mon-chain-node" id="mon-chain-b"><i></i>B</span><span class="mon-chain-link"></span><span class="mon-chain-node" id="mon-chain-c"><i></i>C</span><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 7h9 M8 4l3 3-3 3"/></svg></div></div>
+    <div class="mon-sidebar-status"><span class="conn"><span id="conn-dot" class="conn-dot connecting"></span><span id="conn-text">连接中…</span></span><span>v1.0 <time id="mon-current-time">—</time></span></div>
   </aside>
   <main class="mon-content" id="mon-content">
     <header class="mon-content-header" id="mon-overview">
-      <h1>河道水位水质监测</h1>
-      <div class="mon-status">
-        <span class="conn"><span id="conn-dot" class="conn-dot connecting"></span><span id="conn-text">连接中…</span></span>
-        <span class="last-update">最后更新：<span id="last-update">—</span></span>
-      </div>
+      <div class="mon-title-art"><h1 id="mon-art-title" aria-label="河道水位水质监测">河道水位水质监测</h1><p class="mon-title-caption">River Reach <em>Monitoring</em> · A / B / C</p></div>
+      <dl class="mon-meta"><div><dt>断面数</dt><dd id="mon-reach-count">—</dd></div><div><dt>最后更新</dt><dd id="last-update">—</dd></div><div><dt>规则版本</dt><dd>R-1.2</dd></div></dl>
+      <span class="mon-title-tracer" aria-hidden="true"></span>
     </header>
     <div id="disconnect-banner" class="banner hidden">MQTT 连接已断开，正在自动重连</div>
-    <section class="mon-hero" id="mon-hero" aria-label="演示场地实景" hidden>
-      <img id="mon-hero-image" data-mon-src="assets/hero-river.jpg" alt="河道演示场地实景">
-      <span class="mon-hero-caption">实景 · 演示取景</span>
+    <section class="mon-hero" id="mon-hero" aria-label="演示场地实景与节点信息">
+      <div class="mon-hero-photo"><img id="mon-hero-image" src="assets/hero-river.jpg" data-mon-src="assets/hero-river.jpg" alt="河道演示场地实景"><span class="mon-hero-caption">实景 · 演示取景</span></div>
+      <aside class="mon-site-info"><dl><div><dt>监测站点</dt><dd id="mon-site-reaches">—</dd></div><div><dt>数据来源</dt><dd>MQTT 节点</dd></div><div><dt>推送频率</dt><dd id="mon-push-frequency">—</dd></div><div><dt>最近校准</dt><dd title="现有数据未提供校准信息">—</dd></div></dl><p>数据由自建模拟节点推送，仅用于演示溯源逻辑</p></aside>
     </section>
     <section class="mon-kpis" aria-label="监测关键读数">
-      <div class="mon-kpi"><span class="mon-kpi-label">当前优先关注</span><strong class="mon-kpi-value" id="mon-kpi-reach">—</strong></div>
-      <div class="mon-kpi"><span class="mon-kpi-label">水位 / 米</span><strong class="mon-kpi-value" id="mon-kpi-water">—</strong></div>
-      <div class="mon-kpi"><span class="mon-kpi-label">浊度 / NTU</span><strong class="mon-kpi-value" id="mon-kpi-turbidity">—</strong></div>
-      <div class="mon-kpi"><span class="mon-kpi-label">未关闭事件</span><strong class="mon-kpi-value" id="mon-kpi-events">—</strong></div>
+      <div class="mon-kpi"><div class="mon-kpi-label">当前优先关注<span class="mon-kpi-source" data-mon-kpi-source>—</span></div><div class="mon-kpi-reading"><strong class="mon-kpi-value" id="mon-kpi-reach">—</strong><span class="mon-kpi-unit"></span></div><p class="mon-kpi-context" id="mon-context-reach">等待数据</p><div class="mon-kpi-track" id="mon-track-reach"><span class="mon-kpi-fill"></span><i class="mon-kpi-limit" hidden></i></div></div>
+      <div class="mon-kpi"><div class="mon-kpi-label">水位<span class="mon-kpi-source" data-mon-kpi-source>—</span></div><div class="mon-kpi-reading"><strong class="mon-kpi-value" id="mon-kpi-water">—</strong><span class="mon-kpi-unit">m</span></div><p class="mon-kpi-context" id="mon-context-water">等待数据</p><div class="mon-kpi-track" id="mon-track-water"><span class="mon-kpi-fill"></span><i class="mon-kpi-limit" hidden></i></div></div>
+      <div class="mon-kpi"><div class="mon-kpi-label">浊度<span class="mon-kpi-source" data-mon-kpi-source>—</span></div><div class="mon-kpi-reading"><strong class="mon-kpi-value" id="mon-kpi-turbidity">—</strong><span class="mon-kpi-unit">NTU</span></div><p class="mon-kpi-context" id="mon-context-turbidity">等待数据</p><div class="mon-kpi-track" id="mon-track-turbidity"><span class="mon-kpi-fill"></span><i class="mon-kpi-limit" hidden></i></div></div>
+      <div class="mon-kpi"><div class="mon-kpi-label">未关闭事件<span class="mon-kpi-source" data-mon-kpi-source>—</span></div><div class="mon-kpi-reading"><strong class="mon-kpi-value" id="mon-kpi-events">—</strong><span class="mon-kpi-unit">条</span></div><p class="mon-kpi-context" id="mon-context-events">等待数据</p><div class="mon-kpi-track" id="mon-track-events"><span class="mon-kpi-fill"></span><i class="mon-kpi-limit" hidden></i></div></div>
     </section>
     <section id="mon-viewer" class="mon-viewer" aria-label="河道三维主视图">
       <div id="container" class="mon-container"></div>
+      <svg class="mon-viewer-grid" width="100%" height="100%" aria-hidden="true"><defs><pattern id="mon-viewer-grid-pattern" width="48" height="48" patternUnits="userSpaceOnUse"><path d="M48 0H0V48"/></pattern></defs><rect width="100%" height="100%" fill="url(#mon-viewer-grid-pattern)"/></svg>
       <div class="mon-legend"><span class="mon-normal">正常</span><span class="mon-warning">高水位</span><span class="mon-flood">洪水</span><span class="mon-turbid">浑浊</span></div>
     </section>
+    <div class="mon-bottom">
+      <section class="mon-trends" aria-label="最近推送双趋势图">
+      <section class="mon-chart"><header><h2>水位 m</h2><div class="mon-chart-key"><span class="mon-series-a">A</span><span class="mon-series-b">B</span><span class="mon-series-c">C</span></div></header><svg class="mon-chart-svg" id="mon-chart-water" viewBox="0 0 720 120" role="img" aria-label="水位 m"><g class="mon-chart-thresholds"></g><g class="mon-chart-series"></g><g class="mon-chart-axis"><text class="mon-axis-max" x="4" y="15">—</text><text class="mon-axis-min" x="4" y="99">—</text><text class="mon-axis-start" x="40" y="116">—</text><text class="mon-axis-end" x="716" y="116" text-anchor="end">—</text></g><text class="mon-chart-empty" x="380" y="56" text-anchor="middle">等待数据 · 尚无 MQTT 推送</text></svg></section>
+      <section class="mon-chart"><header><h2>浊度 NTU</h2><div class="mon-chart-key"><span class="mon-series-a">A</span><span class="mon-series-b">B</span><span class="mon-series-c">C</span></div></header><svg class="mon-chart-svg" id="mon-chart-turbidity" viewBox="0 0 720 120" role="img" aria-label="浊度 NTU"><g class="mon-chart-thresholds"></g><g class="mon-chart-series"></g><g class="mon-chart-axis"><text class="mon-axis-max" x="4" y="15">—</text><text class="mon-axis-min" x="4" y="99">—</text><text class="mon-axis-start" x="40" y="116">—</text><text class="mon-axis-end" x="716" y="116" text-anchor="end">—</text></g><text class="mon-chart-empty" x="380" y="56" text-anchor="middle">等待数据 · 尚无 MQTT 推送</text></svg></section>
+
+      </section>
+      <section class="event-panel mon-events" id="mon-events"><h3>事件时间线</h3><div class="event-list" id="event-list"><div class="event-empty">等待事件数据</div></div></section>
+    </div>
 <section id="mon-reaches" class="grid mon-reaches" aria-label="断面读数">
 
     <article class="card" id="card-reach-a">
@@ -70,7 +84,7 @@
         <span class="badge" data-field="status">暂无数据</span>
         <span class="time" data-field="time">—</span>
       </div>
-      <div class="mon-ruler" aria-label="水位刻度：0至10米，警戒7米，洪水8.5米"><span class="mon-ruler-top">10m</span><span class="mon-threshold mon-threshold-warn">7.0</span><span class="mon-threshold mon-threshold-danger">8.5</span><i class="mon-level-pointer"></i><span class="mon-ruler-bottom">0m</span></div>
+      <div class="mon-ruler" aria-label="水位刻度，警戒线来自当前规则"><span class="mon-ruler-top">10m</span><span class="mon-threshold mon-threshold-warn">—</span><span class="mon-threshold mon-threshold-danger">—</span><i class="mon-level-pointer"></i><span class="mon-ruler-bottom">0m</span></div>
     </article>
 
     <article class="card" id="card-reach-b">
@@ -90,7 +104,7 @@
         <span class="badge" data-field="status">暂无数据</span>
         <span class="time" data-field="time">—</span>
       </div>
-      <div class="mon-ruler" aria-label="水位刻度：0至10米，警戒7米，洪水8.5米"><span class="mon-ruler-top">10m</span><span class="mon-threshold mon-threshold-warn">7.0</span><span class="mon-threshold mon-threshold-danger">8.5</span><i class="mon-level-pointer"></i><span class="mon-ruler-bottom">0m</span></div>
+      <div class="mon-ruler" aria-label="水位刻度，警戒线来自当前规则"><span class="mon-ruler-top">10m</span><span class="mon-threshold mon-threshold-warn">—</span><span class="mon-threshold mon-threshold-danger">—</span><i class="mon-level-pointer"></i><span class="mon-ruler-bottom">0m</span></div>
     </article>
 
     <article class="card" id="card-reach-c">
@@ -110,7 +124,7 @@
         <span class="badge" data-field="status">暂无数据</span>
         <span class="time" data-field="time">—</span>
       </div>
-      <div class="mon-ruler" aria-label="水位刻度：0至10米，警戒7米，洪水8.5米"><span class="mon-ruler-top">10m</span><span class="mon-threshold mon-threshold-warn">7.0</span><span class="mon-threshold mon-threshold-danger">8.5</span><i class="mon-level-pointer"></i><span class="mon-ruler-bottom">0m</span></div>
+      <div class="mon-ruler" aria-label="水位刻度，警戒线来自当前规则"><span class="mon-ruler-top">10m</span><span class="mon-threshold mon-threshold-warn">—</span><span class="mon-threshold mon-threshold-danger">—</span><i class="mon-level-pointer"></i><span class="mon-ruler-bottom">0m</span></div>
     </article>
 
 </section>
@@ -120,18 +134,22 @@
     <div class="priority-reason" id="priority-reason">等待数据…</div>
     <div class="priority-score">优先度：<span id="priority-score">—</span></div>
   </section>
-  <section class="event-panel mon-events" id="mon-events">
-    <h3>事件记录</h3>
-    <div class="event-list" id="event-list">
-      <div class="event-empty">暂无事件</div>
-    </div>
-  </section>
-  <footer class="footer mon-about" id="mon-about">
-    本页展示实时监测与规则告警；告警后的溯源分析在「异常溯源工作台」。<br>
-    数据源：MQTT <code>tidewatch/+/data</code>（实时）｜ 初始快照：<code>http://localhost:8000/api/state</code><br>
-    统一判级规则：waterLevel ≥ 8.5 洪水预警 ｜ ≥ 7.0 高水位警戒 ｜ turbidity ≥ 60 水质浑浊 ｜ 其余 正常<br>
-    TideWatch 综合工程作品 · Web 监测台（D1）· 所有更新由 MQTT 消息驱动
-  </footer>
+    <p class="mon-purpose">本页展示实时监测与规则告警；告警后的溯源分析在「异常溯源工作台」。</p>
+    <footer class="mon-about" id="mon-about"><span>数据来源：自建 MQTT 节点 · 模拟数据 · 判级规则 R-1.2 · 模型分数未校准</span><span>TideWatch Trace v1.0 · A / B / C</span></footer>
   </main>
+<script>
+(() => {
+  const title = document.getElementById('mon-art-title'), area = document.getElementById('mon-overview');
+  const words = Array.from(title.textContent); title.textContent = '';
+  words.forEach((word, i) => { const span = document.createElement('span'); span.textContent = word; span.className = i < 2 ? 'mon-title-strong' : 'mon-title-light'; title.appendChild(span); });
+  const line = area.querySelector('.mon-title-tracer');
+  area.addEventListener('pointermove', e => {
+    if (!matchMedia('(min-width:901px) and (hover:hover)').matches) return;
+    const box = area.getBoundingClientRect(); line.style.width = '38%';
+    line.style.transform = `translateX(${Math.max(0, Math.min(box.width * .62, e.clientX - box.left - box.width * .19))}px)`;
+  });
+  area.addEventListener('pointerleave', () => { line.style.width = '0'; });
+})();
+</script>
 </body>
 </html>

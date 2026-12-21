@@ -50,6 +50,7 @@ function getFlowText(flowLevel) {
 
 // ===================== Three.js 场景 =====================
 let scene, camera, renderer, controls;
+let annotationFrameId = null, orderWaterUniform = null, annotationTrianglesLogged = false;
 const markers = {};      // reachId -> 标记对象集合
 const markerList = [];   // 供拾取
 
@@ -147,11 +148,12 @@ function initScene() {
 
   // 水闸（空间对象装饰）
   buildGate(11, bendZ(11));
+  buildEngineeringAnnotations(ground);
 
   new ResizeObserver(onResize).observe(container);
   window.addEventListener('resize', onResize);
+  document.addEventListener('visibilitychange', onSceneVisibilityChange);
   animate();
-  console.log('[3d] 三角形数', renderer.info.render.triangles);
   console.log('[3d] 场景初始化完成');
 }
 
@@ -361,30 +363,27 @@ function roundRect(ctx, x, y, w, h, r) {
 
 function drawLabel(labelObj, def, d) {
   const ctx = labelObj.canvas.getContext('2d');
-  const W = 512, H = 192;
-  ctx.clearRect(0, 0, W, H);
+  ctx.clearRect(0, 0, 256, 96);
   const color = (d && WATER_COLOR_CSS[d.status]) || '#3a5f8a';
-
-  roundRect(ctx, 8, 8, W - 16, H - 16, 26);
-  ctx.fillStyle = 'rgba(10, 22, 36, 0.72)';
+  roundRect(ctx, 0.5, 0.5, 255, 95, 6);
+  ctx.fillStyle = 'rgba(10,22,40,0.78)';
   ctx.fill();
   ctx.lineWidth = 1;
   ctx.strokeStyle = color;
   ctx.stroke();
-
+  // 固定画布以两倍绘字，逻辑字号保持 11px，缩小后仍有清晰笔画。
+  ctx.save();
+  ctx.scale(2, 2);
+  ctx.font = '11px ui-monospace, "SF Mono", Menlo, monospace';
   ctx.textBaseline = 'middle';
-  ctx.fillStyle = '#e6f1ff';
-  ctx.font = 'bold 44px "PingFang SC", "Microsoft YaHei", sans-serif';
-  ctx.fillText(`${def.id} · ${def.name}`, 36, 60);
-
-  ctx.fillStyle = color;
-  ctx.font = 'bold 40px "PingFang SC", "Microsoft YaHei", sans-serif';
-  ctx.fillText(d ? d.status : '暂无数据', 36, 116);
-
-  ctx.fillStyle = '#8ca6c8';
-  ctx.font = '30px "PingFang SC", "Microsoft YaHei", sans-serif';
-  ctx.fillText(d ? `水位 ${d.waterLevel}m · 水流 ${d.flowLevel} ${getFlowText(d.flowLevel)}` : '等待数据…', 36, 160);
-
+  ctx.fillStyle = '#a9bdcc';
+  ctx.fillText(`${def.id} · ${def.name}`, 8, 15, 112);
+  const value = (v) => v === undefined || v === null || String(v).trim() === '' ||
+    !Number.isFinite(Number(v)) ? '暂无数据' : String(v);
+  const water = value(d && d.waterLevel), turbidity = value(d && d.turbidity);
+  const readings = d ? `水位 ${water === '暂无数据' ? water : water + 'm'} · 浊度 ${turbidity === '暂无数据' ? turbidity : turbidity + 'NTU'}` : '暂无数据';
+  ctx.fillText(readings, 8, 33, 112);
+  ctx.restore();
   labelObj.texture.needsUpdate = true;
 }
 
@@ -415,7 +414,150 @@ function drawEventSprite(obj, state) {
   obj.texture.needsUpdate = true;
 }
 
-/** 断面标记：监测桩 + 状态信标 + 水位柱 + 标签 + 事件牌 + 光圈 */
+// 通过顶点 uniform 平移标注，保持切片和读数牌随水面升降且不逐帧改几何。
+function bindAnnotationWaterHeight(material, waterHeight) {
+  material.userData.waterHeight = waterHeight;
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.annotationWaterHeight = waterHeight;
+    shader.vertexShader = 'uniform float annotationWaterHeight;\n' + shader.vertexShader;
+    shader.vertexShader = shader.vertexShader.replace('#include <project_vertex>', THREE.ShaderChunk.project_vertex);
+    shader.vertexShader = shader.vertexShader.replace('gl_Position = projectionMatrix * mvPosition;',
+      'mvPosition.xyz += (viewMatrix * vec4(0.0, annotationWaterHeight - 0.25, 0.0, 0.0)).xyz;\n' +
+      'gl_Position = projectionMatrix * mvPosition;');
+  };
+  material.customProgramCacheKey = () => 'annotation-water-height-v1';
+}
+
+// 画布纹理从底部实色渐隐至顶部透明，材质颜色由既有状态接口控制。
+function makeSliceGradientTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 2;
+  canvas.height = 128;
+  const ctx = canvas.getContext('2d');
+  const gradient = ctx.createLinearGradient(0, 0, 0, 128);
+  gradient.addColorStop(0, 'rgba(255,255,255,0)');
+  gradient.addColorStop(1, 'rgba(255,255,255,1)');
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, 2, 128);
+  ctx.clearRect(0, 0, 2, 1);
+  ctx.fillStyle = 'rgba(255,255,255,1)';
+  ctx.fillRect(0, 127, 2, 1);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.generateMipmaps = false;
+  texture.minFilter = texture.magFilter = THREE.LinearFilter;
+  return texture;
+}
+
+// 箭头仍复用原锥体和流速位置，用 uniform 贴水面移动，不逐帧新建对象。
+function bindFlowArrowPosition(material, position) {
+  material.userData.arrowPosition = { value: position };
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.arrowPosition = material.userData.arrowPosition;
+    shader.vertexShader = 'uniform vec3 arrowPosition;\n' + shader.vertexShader;
+    shader.vertexShader = shader.vertexShader.replace('#include <project_vertex>', THREE.ShaderChunk.project_vertex);
+    shader.vertexShader = shader.vertexShader.replace('gl_Position = projectionMatrix * mvPosition;',
+      'mvPosition.xyz += (viewMatrix * vec4(arrowPosition, 0.0)).xyz;\n' +
+      'gl_Position = projectionMatrix * mvPosition;');
+  };
+  material.customProgramCacheKey = () => 'flow-arrow-position-v1';
+}
+
+// 工程标高取模型地形实际坐标；顺序虚线避开闸门、堰体和三块断面切片。
+function buildEngineeringAnnotations(ground) {
+  const annotations = new THREE.Group();
+  annotations.name = 'engineering-annotations';
+  const poleGeo = new THREE.CylinderGeometry(0.04, 0.04, 0.8, 6);
+  const poleMat = new THREE.MeshBasicMaterial({ color: 0x71879a });
+  const elevationLabels = [];
+  const origin = new THREE.Vector3(), down = new THREE.Vector3(0, -1, 0);
+  const probe = new THREE.Raycaster(origin, down, 0, 20);
+  ground.updateMatrixWorld(true);
+  for (let x = -30; x <= 30; x += 10) {
+    const z = bendZ(x) + 6.2;
+    origin.set(x, 10, z);
+    probe.set(origin, down);
+    const hits = probe.intersectObject(ground, false);
+    if (!hits.length) continue;
+    const top = hits[0].point.y + 0.8;
+    const pole = new THREE.Mesh(poleGeo, poleMat);
+    pole.position.set(x, top - 0.4, z);
+    const label = makeSprite(128, 48, 1.5, 0.56);
+    label.sprite.material.depthWrite = false;
+    label.sprite.material.sizeAttenuation = false;
+    label.sprite.frustumCulled = false;
+    label.sprite.renderOrder = 18;
+    label.sprite.position.set(x, top + 0.4, z);
+    const ctx = label.canvas.getContext('2d');
+    ctx.scale(2, 2);
+    ctx.font = '12px ui-monospace, "SF Mono", Menlo, monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#71879a';
+    ctx.fillText((top >= 0 ? '+' : '') + top.toFixed(1) + 'm', 32, 12);
+    label.texture.needsUpdate = true;
+    annotations.add(pole, label.sprite);
+    elevationLabels.push(label.sprite);
+  }
+  // 高程文字维持屏幕 12px，仅在容器尺寸改变时调整精灵缩放。
+  const resizeLabels = () => {
+    const factor = 2 * Math.tan(camera.fov * Math.PI / 360) / Math.max(1, renderer.domElement.clientHeight);
+    elevationLabels.forEach(label => label.scale.set(64 * factor, 24 * factor, 1));
+  };
+  resizeLabels();
+  new ResizeObserver(resizeLabels).observe(renderer.domElement.parentElement);
+  scene.updateMatrixWorld(true);
+  const exclusions = REACH_DEFS.map(def => [def.x - 0.7, def.x + 0.7]);
+  scene.children.forEach((object) => {
+    if (!object.isGroup || !object.children.some(part => {
+      const size = part.geometry && part.geometry.parameters;
+      return size && (size.width === 5.8 || size.height === 1.1);
+    })) return;
+    const bounds = new THREE.Box3().setFromObject(object);
+    exclusions.push([bounds.min.x - 0.15, bounds.max.x + 0.15]);
+  });
+  const points = [];
+  for (let i = 0; i < 220; i++) {
+    const x0 = -22 + i * 0.2, x1 = x0 + 0.2;
+    if (exclusions.some(range => x1 >= range[0] && x0 <= range[1])) continue;
+    points.push(new THREE.Vector3(x0, 0.025, bendZ(x0)), new THREE.Vector3(x1, 0.025, bendZ(x1)));
+  }
+  const geometry = new THREE.BufferGeometry().setFromPoints(points);
+  const material = new THREE.LineDashedMaterial({ color: 0x71879a, linewidth: 1,
+    dashSize: 0.5, gapSize: 0.35, transparent: true, opacity: 0.45, depthWrite: false, depthTest: false });
+  orderWaterUniform = { value: [0.25, 0.25, 0.25] };
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.orderWaterHeights = orderWaterUniform;
+    shader.vertexShader = 'uniform float orderWaterHeights[3];\n' + shader.vertexShader;
+    shader.vertexShader = shader.vertexShader.replace('#include <project_vertex>', THREE.ShaderChunk.project_vertex);
+    shader.vertexShader = shader.vertexShader.replace('gl_Position = projectionMatrix * mvPosition;',
+      'float reachMix = clamp((position.x + 22.0) / 22.0, 0.0, 2.0);\n' +
+      'float reachHeight = reachMix < 1.0 ? mix(orderWaterHeights[0], orderWaterHeights[1], reachMix) : ' +
+      'mix(orderWaterHeights[1], orderWaterHeights[2], reachMix - 1.0);\n' +
+      'mvPosition.xyz += (viewMatrix * vec4(0.0, reachHeight, 0.0, 0.0)).xyz;\n' +
+      'gl_Position = projectionMatrix * mvPosition;');
+  };
+  material.customProgramCacheKey = () => 'reach-order-water-height-v1';
+  const line = new THREE.LineSegments(geometry, material);
+  line.name = 'reach-order-line';
+  line.frustumCulled = false;
+  line.renderOrder = 2;
+  line.computeLineDistances();
+  annotations.add(line);
+  scene.add(annotations);
+}
+
+// 后台取消唯一动画回调，回到前台时恢复，避免重复启动动画循环。
+function onSceneVisibilityChange() {
+  if (document.hidden) {
+    if (annotationFrameId !== null) cancelAnimationFrame(annotationFrameId);
+    annotationFrameId = null;
+  } else if (annotationFrameId === null && renderer) {
+    clock.getDelta();
+    animate();
+  }
+}
+
+/** 断面标注：水平光环、横河切片、固定读数牌、事件牌与关注/选中光圈。 */
 function buildReach(def) {
   const seg = buildRiverSegment(def);
 
@@ -436,7 +578,7 @@ function buildReach(def) {
   const beaconMat = new THREE.MeshPhongMaterial({
     color: UNKNOWN_COLOR, emissive: UNKNOWN_COLOR, emissiveIntensity: 0.35,
   });
-  // 状态圆点仍保留 color/emissive 接口，子对象按固定顺序保存视觉组件。
+  // 隐藏信标实体，保留原 color/emissive 接口作为状态色载体。
   const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 8), beaconMat);
   beacon.position.y = 4.15;
   beacon.userData.reachId = def.id;
@@ -446,38 +588,32 @@ function buildReach(def) {
   // 标注光效按覆盖层显示，固定低位光环不被透明水面深度遮掉。
   halo.material.depthTest = false;
   halo.renderOrder = 8;
+  halo.frustumCulled = false;
   halo.rotation.x = -Math.PI / 2;
-  halo.position.y = 0.14 - beacon.position.y;
-  const beamGeo = new THREE.CylinderGeometry(0.06, 0.06, 4, 10, 8, true);
-  const beamColors = [];
-  for (let i = 0; i < beamGeo.attributes.position.count; i++) {
-    const fade = 1 - (beamGeo.attributes.position.getY(i) + 2) / 4;
-    beamColors.push(fade, fade, fade);
-  }
-  beamGeo.setAttribute('color', new THREE.Float32BufferAttribute(beamColors, 3));
-  const beam = new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({
-    color: UNKNOWN_COLOR, vertexColors: true, transparent: true, opacity: 0.32,
-    blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
-  }));
-  beam.material.depthTest = false;
-  beam.renderOrder = 8;
-  beam.position.y = 2.1 - beacon.position.y;
-  const shell = new THREE.Mesh(new THREE.SphereGeometry(0.26, 12, 8),
-    new THREE.MeshBasicMaterial({ color: UNKNOWN_COLOR, transparent: true, opacity: 0.18,
-      blending: THREE.AdditiveBlending, depthWrite: false }));
-  beacon.add(halo, beam, shell);
+  halo.userData.reachId = def.id;
+  halo.position.y = 0.25 + 0.025 - beacon.position.y;
+  const waterHeight = { value: 0.25 };
+  bindAnnotationWaterHeight(halo.material, waterHeight);
+  beacon.material.visible = false;
+  beacon.add(halo);
   group.add(beacon);
 
-  // 水位指示柱（高度 = waterLevel 归一化）
-  const gaugeGeo = new THREE.CylinderGeometry(0.42, 0.42, 1, 12);
-  gaugeGeo.translate(0, 0.5, 0);
-  const gauge = new THREE.Mesh(
-    gaugeGeo,
-    new THREE.MeshPhongMaterial({ color: UNKNOWN_COLOR, transparent: true, opacity: 0.55 })
-  );
-  gauge.position.set(1.35, 0, 0);
-  gauge.scale.y = 0.2;
+  // 原 gauge 字段改为横河切片，保留 material.color 接口与消息更新路径。
+  const gauge = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 3.2),
+    new THREE.MeshBasicMaterial({ color: UNKNOWN_COLOR, map: makeSliceGradientTexture(),
+      transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide }));
+  const banks = riverBankCrossings(def.x, bendZ(def.x));
+  const span = banks[1] - banks[0] - banks[2] * 2 - 0.3;
+  const across = (banks[0] + banks[1]) / 2;
+  const angle = crossRiverAngle(def.x);
+  gauge.rotation.y = angle;
+  gauge.scale.x = span / 6.4;
+  gauge.position.set(Math.cos(angle) * across, 0.25 + 1.6, -Math.sin(angle) * across);
   gauge.userData.reachId = def.id;
+  gauge.name = 'reach-slice-' + def.id;
+  gauge.frustumCulled = false;
+  gauge.renderOrder = 4;
+  bindAnnotationWaterHeight(gauge.material, waterHeight);
   group.add(gauge);
 
   // 大号隐形点击热区（方便拾取）
@@ -490,8 +626,11 @@ function buildReach(def) {
   group.add(hitArea);
 
   // 标签（CanvasTexture sprite）
-  const label = makeSprite(512, 192, 5.2, 1.95);
-  label.sprite.position.set(0, 5.5, 0);
+  const label = makeSprite(256, 96, 4.2, 1.6);
+  label.sprite.position.set(0, 0.25 + 3.2 + 0.8 + 0.12, 0);
+  label.sprite.material.depthWrite = false;
+  label.sprite.frustumCulled = false;
+  bindAnnotationWaterHeight(label.sprite.material, waterHeight);
   drawLabel(label, def, null);
   group.add(label.sprite);
 
@@ -507,7 +646,8 @@ function buildReach(def) {
     new THREE.MeshBasicMaterial({ color: 0xf5222d, transparent: true, opacity: 0.85 })
   );
   ring.rotation.x = -Math.PI / 2;
-  ring.position.y = 0.12;
+  ring.position.y = 0.25 + 0.07 + 0.06;
+  bindAnnotationWaterHeight(ring.material, { value: 0.25 });
   ring.visible = false;
   group.add(ring);
 
@@ -517,7 +657,8 @@ function buildReach(def) {
     new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85 })
   );
   selRing.rotation.x = -Math.PI / 2;
-  selRing.position.y = 0.1;
+  selRing.position.y = 0.25 + 0.07 + 0.04;
+  bindAnnotationWaterHeight(selRing.material, { value: 0.25 });
   selRing.visible = false;
   group.add(selRing);
 
@@ -529,6 +670,9 @@ function buildReach(def) {
     new THREE.MeshPhongMaterial({ color: 0xbfe3ff, emissive: 0x21507a, emissiveIntensity: 0.5 })
   );
   arrowMesh.rotation.z = -Math.PI / 2;   // 指向 +x（下游方向）
+  arrowMesh.scale.set(0.18, 0.75, 0.75);
+  arrowMesh.frustumCulled = false;
+  bindFlowArrowPosition(arrowMesh.material, new THREE.Vector3(def.x - 10, 0.315, bendZ(def.x - 10)));
   scene.add(arrowMesh);
   const arrow = { mesh: arrowMesh, x: def.x - 10 + Math.random() * 8, reachId: def.id };
 
@@ -648,6 +792,7 @@ function applyReachVisual(reachId) {
   m.beacon.material.color.setHex(color);
   m.beacon.material.emissive.setHex(color);
   m.gauge.material.color.setHex(color);
+  m.beacon.children[0].material.color.setHex(color);
 
   // 水面高度归一化：3.0~10.0 → 0~1（规格公式）
   const norm = d ? clamp01((d.waterLevel - 3.0) / 7.0) : 0;
@@ -793,7 +938,8 @@ function initInteraction() {
 const clock = new THREE.Clock();
 
 function animate() {
-  requestAnimationFrame(animate);
+  if (document.hidden) { annotationFrameId = null; return; }
+  annotationFrameId = requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.1);
   const t = clock.elapsedTime;
 
@@ -818,37 +964,19 @@ function animate() {
     }
     posAttr.needsUpdate = true;
 
-    // 水位柱高度平滑
-    m.gauge.scale.y += (m.gaugeTarget - m.gauge.scale.y) * Math.min(1, dt * 3);
+    // 切片和读数牌共用水位 uniform，选中态只平滑更新已有材质透明度。
+    m.gauge.material.userData.waterHeight.value = m.seg.curHeight;
+    m.gauge.material.opacity += ((selectedReach === def.id ? 0.3 : 0.16) - m.gauge.material.opacity) * Math.min(1, dt * 8);
+    if (orderWaterUniform) orderWaterUniform.value[REACH_DEFS.indexOf(def)] = m.seg.curHeight;
 
-    // 洪水预警：信标闪烁
-    if (d && d.status === '洪水预警') {
-      const k = 0.5 + 0.5 * Math.sin(t * 7);
-      m.beacon.material.emissiveIntensity = 0.4 + 0.6 * k;
-      const s = 1 + 0.08 * k;
-      m.beacon.scale.set(s, 1, s);
-    } else {
-      m.beacon.material.emissiveIntensity = 0.35;
-      m.beacon.scale.set(1, 1, 1);
-    }
-
-    // 标注呼吸复用已创建的子对象；抵消原信标闪烁缩放，保持光环半径范围。
-    const halo = m.beacon.children[0], beam = m.beacon.children[1], shell = m.beacon.children[2];
-    const selected = selectedReach === def.id;
-    const brightness = selected ? 1.6 : 1.0;
-    const period = selected ? 1.6 : 2.4;
-    const breath = 1.06 + 0.06 * Math.sin(t * Math.PI * 2 / period + def.phase);
-    halo.scale.setScalar(breath / m.beacon.scale.x);
+    // 光环固定 2.4 秒周期，三个断面错开 0.5 弧度；不保留竖直光束。
+    const halo = m.beacon.children[0];
+    const brightness = selectedReach === def.id ? 1.6 : 1.0;
+    const breath = 1.06 + 0.06 * Math.sin(t * Math.PI * 2 / 2.4 + REACH_DEFS.indexOf(def) * 0.5);
+    halo.scale.setScalar(breath);
     halo.material.opacity = 0.55 * brightness;
-    beam.material.opacity = 0.32 * brightness;
-    shell.material.opacity = 0.18 * brightness;
-    halo.material.color.copy(m.beacon.material.color);
-    beam.material.color.copy(m.beacon.material.color);
-    shell.material.color.copy(m.beacon.material.color);
-
-    // 光圈浮在水面波动之上
-    m.ring.position.y = m.seg.curHeight + m.seg.curAmp + 0.06;
-    m.selRing.position.y = m.seg.curHeight + m.seg.curAmp + 0.04;
+    m.ring.material.userData.waterHeight.value = m.seg.curHeight + m.seg.curAmp - 0.07;
+    m.selRing.material.userData.waterHeight.value = m.seg.curHeight + m.seg.curAmp - 0.07;
 
     // 优先关注光圈脉冲
     if (m.ring.visible) {
@@ -864,11 +992,16 @@ function animate() {
     const flow = d ? (d.flowLevel || 0) : 0;
     m.arrow.x += dt * (2.0 + flow * 2.0);
     if (m.arrow.x > def.x + 10) m.arrow.x = def.x - 10;
-    m.arrow.mesh.position.set(m.arrow.x, m.seg.curHeight + 0.28, bendZ(m.arrow.x));
+    m.arrow.mesh.rotation.y = -Math.atan(3.5 * 0.12 * Math.cos(m.arrow.x * 0.12));
+    m.arrow.mesh.material.userData.arrowPosition.value.set(m.arrow.x, m.seg.curHeight + 0.065, bendZ(m.arrow.x));
   });
 
   if (controls) controls.update();
   renderer.render(scene, camera);
+  if (!annotationTrianglesLogged) {
+    console.log('[3d] 三角形数', renderer.info.render.triangles);
+    annotationTrianglesLogged = true;
+  }
 }
 
 function onResize() {
