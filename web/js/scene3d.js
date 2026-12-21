@@ -61,6 +61,11 @@ function initScene() {
 
   renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  // 静态构筑物只在首次渲染生成阴影贴图，避免逐帧重绘阴影。
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = true;
   const width = container.clientWidth || window.innerWidth, height = container.clientHeight || window.innerHeight;
   renderer.setSize(width, height);
   container.appendChild(renderer.domElement);
@@ -84,9 +89,17 @@ function initScene() {
   }
 
   // 光照
-  scene.add(new THREE.AmbientLight(0xffffff, 0.55));
-  const sun = new THREE.DirectionalLight(0xffffff, 0.9);
+  scene.add(new THREE.AmbientLight(0xffffff, 0.4));
+  const sun = new THREE.DirectionalLight(0xffffff, 0.78);
   sun.position.set(30, 45, 22);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.camera.left = sun.shadow.camera.bottom = -60;
+  sun.shadow.camera.right = sun.shadow.camera.top = 60;
+  sun.shadow.camera.near = 1;
+  sun.shadow.camera.far = 180;
+  sun.shadow.bias = -0.0005;
+  sun.shadow.camera.updateProjectionMatrix();
   scene.add(sun);
 
   // 地形沿现有河心下切，岸外保持低频起伏，避免穿出水面。
@@ -532,60 +545,92 @@ function crossRiverAngle(x) {
   return Math.atan2(1, 3.5 * 0.12 * Math.cos(x * 0.12));
 }
 
-// 护岸采用六米箱体交叠拼接，墙顶 0.4 米，避免遮挡水面和标注。
+// 求横河轴与真实护岸段的交点，避免闸柱悬空或堰体穿墙。
+function riverBankCrossings(x, z) {
+  const wallX = Math.max(-67.5, Math.min(67.5, Math.round((x + 67.5) / 5) * 5 - 67.5));
+  const wallAngle = -Math.atan(3.5 * 0.12 * Math.cos(wallX * 0.12));
+  const nx = Math.sin(wallAngle), nz = Math.cos(wallAngle);
+  const angle = crossRiverAngle(x);
+  const projection = nx * Math.cos(angle) - nz * Math.sin(angle);
+  const offset = nx * (wallX - x) + nz * (bendZ(wallX) - z);
+  const first = (offset - nz * 5) / projection;
+  const second = (offset + nz * 5) / projection;
+  // 第三项为压顶沿横河轴的半宽，只供静态构筑物定位。
+  return [Math.min(first, second), Math.max(first, second), 0.305 / Math.abs(projection)];
+}
+
+// 共用原护岸位置，六米箱体交叠；压顶总高控制为 0.40 米。
 function buildRiverStructures() {
-  const wallMat = new THREE.MeshStandardMaterial({ color: 0xb9bcb4, roughness: 0.9, metalness: 0 });
-  const capMat = new THREE.MeshStandardMaterial({ color: 0xd7d9d2, roughness: 0.9, metalness: 0 });
-  const wallGeo = new THREE.BoxGeometry(6, 1.6, 0.5);
-  const capGeo = new THREE.BoxGeometry(6, 0.18, 0.66);
-  // 五米中心间距为弯曲接头留交叠，端段覆盖到 ±70 米之外。
+  const wallMat = new THREE.MeshStandardMaterial({ color: 0x8d8a80, roughness: 0.9, metalness: 0 });
+  const capMat = new THREE.MeshStandardMaterial({ color: 0xb8b4a8, roughness: 0.9, metalness: 0 });
+  const wallGeo = new THREE.BoxGeometry(6, 1.6, 0.45);
+  const capGeo = new THREE.BoxGeometry(6, 0.18, 0.61);
+  // 墙身顶高 0.22 米，压顶再抬高 0.18 米，不另外叠加第二套护岸。
   for (let x = -67.5; x <= 67.5; x += 5) {
     const angle = -Math.atan(3.5 * 0.12 * Math.cos(x * 0.12));
     for (let side = -1; side <= 1; side += 2) {
       const wall = new THREE.Mesh(wallGeo, wallMat);
-      wall.position.set(x, -0.4, bendZ(x) + side * 5.0);
+      wall.position.set(x, 0.22 - 1.6 / 2, bendZ(x) + side * 5.0);
       wall.rotation.y = angle;
-      wall.receiveShadow = true;
+      wall.castShadow = wall.receiveShadow = true;
       const cap = new THREE.Mesh(capGeo, capMat);
-      cap.position.set(x, 0.49, bendZ(x) + side * 5.0);
+      cap.position.set(x, 0.22 + 0.18 / 2, bendZ(x) + side * 5.0);
       cap.rotation.y = angle;
+      cap.castShadow = cap.receiveShadow = true;
       scene.add(wall, cap);
     }
   }
-  const weirGeo = new THREE.BoxGeometry(9, 0.9, 0.6);
-  const pos = weirGeo.attributes.position;
-  for (let i = 0; i < pos.count; i++) {
-    if (pos.getY(i) > 0) pos.setY(i, pos.getY(i) + pos.getZ(i) * 0.12);
-  }
-  weirGeo.computeVertexNormals();
+
+  const weirX = -8, weirZ = bendZ(weirX);
+  const banks = riverBankCrossings(weirX, weirZ);
+  const left = banks[0] + banks[2] + 0.4;
+  const right = banks[1] - banks[2] - 0.4;
+  const length = right - left;
   const weir = new THREE.Group();
-  weir.position.set(-8, 0, bendZ(-8));
-  weir.rotation.y = crossRiverAngle(-8);
-  weir.add(new THREE.Mesh(weirGeo, wallMat));
-  const stain = new THREE.Mesh(new THREE.BoxGeometry(8.9, 0.12, 0.025),
-    new THREE.MeshStandardMaterial({ color: 0x6f7a72, roughness: 0.9, metalness: 0 }));
-  stain.position.set(0, 0.22, 0.305);
+  weir.position.set(weirX, 0, weirZ);
+  weir.rotation.y = crossRiverAngle(weirX);
+  const body = new THREE.Mesh(new THREE.BoxGeometry(length, 1.1, 0.35), wallMat);
+  body.position.set((left + right) / 2, 0, 0);
+  body.castShadow = body.receiveShadow = true;
+  weir.add(body);
+  const stain = new THREE.Mesh(new THREE.BoxGeometry(length - 0.04, 0.12, 0.03),
+    new THREE.MeshStandardMaterial({ color: 0x4f4f47, roughness: 0.9, metalness: 0 }));
+  // 局部负 Z 为迎水面；水痕中心按初始水面 0.25 米上方 0.2 米定位。
+  stain.position.set((left + right) / 2, 0.25 + 0.2, -0.18);
+  stain.castShadow = stain.receiveShadow = true;
   weir.add(stain);
   scene.add(weir);
 }
 
-/** 混凝土闸门横跨河心，两柱、横梁与闸板在接触处紧密相接。 */
+/** 两岸立柱落在压顶，横梁齐顶，闸板下沿没入初始水面 0.3 米。 */
 function buildGate(x, z) {
   const gate = new THREE.Group();
   gate.position.set(x, 0, z);
   gate.rotation.y = crossRiverAngle(x);
-  const material = new THREE.MeshStandardMaterial({ color: 0xcfd2cc, roughness: 0.88, metalness: 0 });
-  const pillarGeo = new THREE.BoxGeometry(0.5, 4, 0.5);
-  [-1.55, 1.55].forEach((dx) => {
-    const pillar = new THREE.Mesh(pillarGeo, material);
-    pillar.position.set(dx, 2, 0);
+  const concrete = new THREE.MeshStandardMaterial({ color: 0xb8b4a8, roughness: 0.88, metalness: 0 });
+  const boardMat = new THREE.MeshStandardMaterial({ color: 0xcfd2cc, roughness: 0.88, metalness: 0 });
+  const banks = riverBankCrossings(x, z);
+  const pillarGeo = new THREE.BoxGeometry(0.5, 3.2, 0.5);
+  [banks[0], banks[1]].forEach((dx) => {
+    const pillar = new THREE.Mesh(pillarGeo, concrete);
+    pillar.position.set(dx, 0.4 + 3.2 / 2, 0);
     gate.add(pillar);
   });
-  const crossbeam = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.5, 0.9), material);
-  crossbeam.position.y = 3.75;
-  const board = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.2, 0.25), material);
-  board.position.y = 0.25 + 2.2 / 2;
+  const crossbeam = new THREE.Mesh(new THREE.BoxGeometry(banks[1] - banks[0] + 0.5, 0.45, 0.5), concrete);
+  crossbeam.position.set((banks[0] + banks[1]) / 2, 0.4 + 3.2 - 0.45 / 2, 0);
+  const board = new THREE.Mesh(new THREE.BoxGeometry(5.8, 2.2, 0.3), boardMat);
+  board.position.y = 0.25 - 0.3 + 2.2 / 2;
   gate.add(crossbeam, board);
+
+  // 固定岸台填补河宽与 5.8 米闸板的差额，板边贴合，基础埋入河床。
+  [[banks[0] + 0.25, -2.9], [2.9, banks[1] - 0.25]].forEach((edges) => {
+    const abutment = new THREE.Mesh(new THREE.BoxGeometry(edges[1] - edges[0], 2.95, 0.5), concrete);
+    abutment.position.set((edges[0] + edges[1]) / 2, -0.8 + 2.95 / 2, 0);
+    gate.add(abutment);
+  });
+  gate.traverse((part) => {
+    if (part.isMesh) part.castShadow = part.receiveShadow = true;
+  });
   scene.add(gate);
 }
 
