@@ -27,7 +27,6 @@
     </div>
   </header>
 <div id="disconnect-banner" class="banner hidden">MQTT 连接已断开，正在自动重连</div>
-<section id="mon-scene" class="mon-scene" hidden><img id="mon-scene-photo" alt="自建演示场地河道" data-mon-src="assets/photo-river.jpg"><span class="mon-photo-caption">实景 · 自建演示场地</span></section>
 <section id="mon-viewer" class="mon-viewer" aria-label="河道三维主视图"><div id="container" class="mon-container"></div><div class="mon-legend"><span class="mon-normal">正常</span><span class="mon-warning">高水位</span><span class="mon-flood">洪水</span><span class="mon-turbid">浑浊</span></div></section>
 <section id="mon-reaches" class="grid mon-reaches" aria-label="断面读数">
 
@@ -114,10 +113,6 @@
 <div class="mon-scroll-progress" aria-hidden="true"><span id="mon-scroll-progress-value"></span></div>
 <script>
 (function () {
-  const photo = document.getElementById('mon-scene-photo');
-  photo.onload = () => { photo.parentElement.hidden = false; };
-  photo.onerror = () => { photo.parentElement.hidden = true; };
-  photo.src = photo.dataset.monSrc;
   window.monitorReachSelected = (reachId) => {
     document.querySelectorAll('.mon-reaches .card').forEach(card => {
       card.classList.toggle('mon-selected', card.id === 'card-' + reachId);
