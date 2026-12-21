@@ -17,3 +17,5 @@ data/*.bak*
 data/*-bak
 .uploads/
 project.zip
+# Trae 工具产物,
+.trae-html-share-packages/
