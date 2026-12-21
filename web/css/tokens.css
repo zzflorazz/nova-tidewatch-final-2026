@@ -1,0 +1,27 @@
+/* TideWatch 共享视觉令牌；业务状态色保持与内联状态映射一致。 */
+:root {
+  --bg-0: #0b141c;
+  --bg-1: #101c26;
+  --bg-2: #15242f;
+  --line: #22323f;
+  --line-base: #22323f;
+  --line-strong: #31465a;
+  --text-0: #e8f0f5;
+  --text-1: #a9bdcc;
+  --text-2: #71879a;
+  --accent: #5fb7c4;
+  --warn: #e08a4a;
+  --danger: #d9534f;
+  --ok: #6fae8a;
+  --status-ok: #52c41a;
+  --status-warn: #faad14;
+  --status-danger: #f5222d;
+  --status-turbid: #13c2c2;
+  --status-idle: #6b7280;
+  --font-ui: -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  --font-num: ui-monospace,"SF Mono",Menlo,monospace;
+  --radius: 4px;
+  --space: 16px;
+  --transparent: transparent;
+  --current-color: currentColor;
+}
