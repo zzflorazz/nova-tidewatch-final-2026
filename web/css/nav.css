@@ -1,0 +1,57 @@
+/* 共享导航与返回条；页面内容布局由各自 HTML 内联样式负责。 */
+:root {
+  --bg-sunk: #081017;
+  --nav-hover: #0d1a23;
+  --nav-group: #4d6577;
+}
+.nav-sidebar {
+  position: sticky; top: 0; width: 236px; height: 100vh; height: 100dvh;
+  display: flex; flex-direction: column; overflow-y: auto; min-width: 0;
+  background: var(--bg-sunk); border-right: 1px solid var(--line);
+  color: var(--text-0); font-family: var(--font-ui);
+}
+.nav-brand { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 28px 22px 24px; color: var(--text-0); text-decoration: none; }
+.nav-brand-name { display: flex; font-size: 18px; letter-spacing: -.3px; transition: letter-spacing .45s; }
+.nav-brand-name strong { font-weight: 700; }
+.nav-brand-name > span { font-weight: 300; color: var(--text-1); transition: color .45s; }
+.nav-tide-bars { display: flex; align-items: flex-end; gap: 3px; height: 12px; }
+.nav-tide-bars i { width: 3px; background: var(--line-strong); transform-origin: bottom; }
+.nav-tide-bars i:nth-child(1) { height: 4px; animation-delay: 0s; }
+.nav-tide-bars i:nth-child(2) { height: 7px; animation-delay: -.1s; }
+.nav-tide-bars i:nth-child(3) { height: 10px; animation-delay: -.2s; }
+.nav-tide-bars i:nth-child(4) { height: 6px; animation-delay: -.3s; }
+.nav-tide-bars i:nth-child(5) { height: 8px; animation-delay: -.4s; }
+.nav-brand-caption { font: 10.5px Georgia, "Times New Roman", serif; letter-spacing: 1.6px; color: var(--text-2); }
+.nav-group { padding: 0; margin-bottom: 20px; }
+.nav-group h2 { margin: 0 0 7px; padding: 0 22px; font-size: 10px; font-weight: 400; letter-spacing: 1.4px; color: var(--nav-group); }
+.nav-item {
+  display: flex; align-items: center; gap: 12px; min-height: 38px; padding: 9px 20px;
+  border-left: 2px solid var(--transparent); color: var(--text-1);
+  font-size: 13px; line-height: 20px; text-decoration: none;
+}
+.nav-item:hover { background: var(--nav-hover); color: var(--text-0); }
+.nav-item.nav-current { border-left-color: var(--accent); background: var(--nav-hover); color: var(--accent); }
+.nav-item svg,.nav-return svg { width: 14px; height: 14px; flex: 0 0 14px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.nav-item:focus-visible,.nav-return:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.nav-bottom { margin-top: auto; padding: 16px 20px; border-top: 1px solid var(--line); color: var(--text-2); font: 11px/1.8 var(--font-num); font-variant-numeric: tabular-nums; }
+.nav-return {
+  display: inline-flex; align-items: center; gap: 8px; padding: 5px 10px;
+  border: 1px solid var(--line); border-radius: var(--radius);
+  background: color-mix(in srgb,var(--bg-sunk) 82%,var(--transparent));
+  color: var(--text-1); font: 13px/20px var(--font-ui); text-decoration: none;
+}
+.nav-return:hover { color: var(--accent); border-color: var(--accent); }
+@media (max-width:900px) {
+  .nav-sidebar { position: sticky; z-index: 30; width: 100%; height: 56px; flex-direction: row; align-items: stretch; overflow-x: auto; overflow-y: hidden; border-right: 0; border-bottom: 1px solid var(--line); }
+  .nav-brand,.nav-group h2,.nav-bottom { display: none; }
+  .nav-group { display: flex; flex: 0 0 auto; align-items: stretch; padding: 0; margin: 0; }
+  .nav-item { flex: 0 0 auto; gap: 6px; min-height: 56px; padding: 8px 12px; white-space: nowrap; }
+}
+
+@keyframes nav-tide { 0%,100% { transform: scaleY(.55); } 50% { transform: scaleY(1.25); } }
+@media (hover:hover) and (min-width:901px) {
+  .nav-brand:hover .nav-brand-name { letter-spacing: .4px; }
+  .nav-brand:hover .nav-brand-name>span { color: var(--accent); }
+  .nav-brand:hover .nav-tide-bars i { background: var(--accent); animation-name: nav-tide; animation-duration: 1.4s; animation-iteration-count: infinite; animation-timing-function: ease-in-out; }
+}
+@media (prefers-reduced-motion:reduce) { .nav-brand-name,.nav-brand-name>span { transition: none; } .nav-brand:hover .nav-tide-bars i { animation: none; } }

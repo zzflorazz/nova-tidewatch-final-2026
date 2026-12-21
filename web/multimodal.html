@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TideWatch 多模态交互</title>
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/nav.css">
 <link rel="stylesheet" href="css/style.css">
 <style>
   /* ===== E2 多模态专属样式（复用 style.css 桌面端主题） ===== */
@@ -20,8 +22,8 @@
   .mm-panel {
     background: var(--card);
     border: 1px solid var(--card-border);
-    border-radius: 14px;
-    padding: 16px 20px;
+    border-radius: var(--radius);
+    padding: 16px;
     margin-bottom: 20px;
   }
   .mm-panel h3 { margin: 0 0 12px; font-size: 16px; }
@@ -31,8 +33,8 @@
     position: relative;
     width: 100%;
     aspect-ratio: 16 / 9;
-    background: #000;
-    border-radius: 12px;
+    background: var(--bg-0);
+    border-radius: var(--radius);
     overflow: hidden;
     border: 1px solid var(--card-border);
   }
@@ -50,9 +52,9 @@
     min-height: 40px;
     padding: 8px 18px;
     border: none;
-    border-radius: 10px;
-    background: #2563eb;
-    color: #fff;
+    border-radius: var(--radius);
+    background: var(--accent);
+    color: var(--text-0);
     font-size: 14px;
     font-weight: 700;
     cursor: pointer;
@@ -67,22 +69,22 @@
   /* 拍照记录 */
   #photo-box { margin-top: 12px; }
   #photo-box img {
-    width: 100%; max-width: 360px; border-radius: 10px;
+    width: 100%; max-width: 360px; border-radius: var(--radius);
     border: 1px solid var(--card-border); display: block; margin-bottom: 6px;
   }
-  #photo-download { color: #9ecbff; font-size: 13px; }
+  #photo-download { color: var(--accent); font-size: 13px; }
 
   /* ASR / TTS 面板 */
   #asr-status { margin-left: 10px; }
   #asr-result, #asr-command {
     margin-top: 10px; font-size: 14px;
-    background: rgba(255,255,255,.04);
+    background: var(--bg-2);
     border: 1px solid var(--card-border);
-    border-radius: 8px; padding: 8px 12px; min-height: 22px;
+    border-radius: var(--radius); padding: 8px 12px; min-height: 22px;
   }
   #asr-command.flash {
     border-color: var(--ok);
-    box-shadow: 0 0 12px rgba(82,196,26,.5);
+
     color: var(--ok); font-weight: 700;
   }
   .mm-hint { margin-top: 10px; line-height: 1.9; }
@@ -91,8 +93,8 @@
 
   /* 选中断面卡片 */
   .card.selected {
-    border: 2px solid #1890ff;
-    box-shadow: 0 0 18px rgba(24,144,255,.55);
+    border: 2px solid var(--accent);
+
   }
   .card { cursor: pointer; }
 
@@ -101,15 +103,65 @@
     position: fixed; left: 50%; bottom: 40px;
     transform: translateX(-50%);
     z-index: 200;
-    background: rgba(20,40,70,.96);
+    background: var(--bg-2);
     border: 1px solid var(--card-border);
-    color: #fff; padding: 12px 24px; border-radius: 999px; font-size: 14px;
+    color: var(--text-0); padding: 12px 24px; border-radius: var(--radius); font-size: 14px;
     opacity: 0; pointer-events: none; transition: opacity .25s; white-space: nowrap;
   }
   .toast.show { opacity: 1; }
+
+  body.aux-layout { display: grid; grid-template-columns: 236px minmax(0,1fr); height: 100vh; height: 100dvh; overflow: hidden; }
+  .aux-workspace { min-width: 0; height: 100vh; height: 100dvh; overflow-y: auto; background: var(--bg-0); }
+  .aux-workspace .topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 16px; border-bottom: 1px solid var(--line); background: var(--bg-0); }
+  .aux-workspace .topbar h1 { margin: 0; color: var(--text-0); font-size: 20px; line-height: 1.5; font-weight: 600; letter-spacing: 0; }
+  .aux-workspace .top-right,.aux-workspace .top-right .meta,.aux-workspace .conn { color: var(--text-2); font: 11.5px/1.8 var(--font-num) !important; font-variant-numeric: tabular-nums; }
+  .aux-workspace .top-right { flex-wrap: wrap; gap: 12px; min-width: 0; }
+  .aux-workspace .trace-link { color: var(--accent); font-size: 12px; text-decoration: none; }
+  .aux-workspace .grid,.aux-workspace .mm-section,.aux-workspace .wrap { width: 100%; min-width: 0; max-width: none; padding: 16px; }
+  .aux-workspace .grid { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 16px; }
+  .aux-workspace .card,.aux-workspace .case-card,.aux-workspace .strat,.aux-workspace .mm-panel { min-width: 0; padding: 16px; border-radius: var(--radius); background: var(--bg-1); }
+  .aux-workspace .card:hover { transform: none; }
+  .aux-workspace .card.selected { border: 2px solid var(--accent); }
+  .aux-workspace .card-head,.aux-workspace .card-foot { flex-wrap: wrap; }
+  .aux-workspace .hero-value,.aux-workspace .m-value,.aux-workspace .time,.aux-workspace .reach-id,.aux-workspace .meta,.aux-workspace .case-input,.aux-workspace .case-row>span:last-child,.aux-workspace .case-note,.aux-workspace code { font-family: var(--font-num); font-variant-numeric: tabular-nums; letter-spacing: 0; }
+  .aux-workspace .case-row { flex-wrap: wrap; }
+  .aux-workspace .case-row>span:last-child { margin-left: auto; text-align: right; }
+  .aux-workspace .case-grid,.aux-workspace .strat-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .aux-workspace .strat-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .aux-workspace .case-row .badge { border-radius: var(--radius) !important; color: var(--text-0) !important; }
+  .aux-workspace .toast { max-width: calc(100% - 32px); white-space: normal; border-radius: var(--radius); }
+  .aux-workspace .footer { margin: 0 16px; padding: 16px 0; overflow-wrap: anywhere; }
+  .aux-footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin: 0 16px; padding: 14px 0; border-top: 1px solid var(--line); color: var(--text-2); font: 10px/1.8 var(--font-num); font-variant-numeric: tabular-nums; }
+  .page-warning { display: inline-block; width: 14px; height: 14px; vertical-align: -2px; fill: none; stroke: currentColor; stroke-width: 1.5; }
+  @media (max-width:1100px) { .aux-workspace .grid,.aux-workspace .strat-grid { grid-template-columns: minmax(0,1fr); } }
+  @media (max-width:900px) {
+    body.aux-layout { grid-template-columns: minmax(0,1fr); grid-template-rows: 56px minmax(0,1fr); }
+    .aux-workspace { height: calc(100vh - 56px); height: calc(100dvh - 56px); }
+    .aux-workspace .case-grid { grid-template-columns: minmax(0,1fr); }
+  }
+
 </style>
 </head>
-<body>
+<body class="aux-layout">
+  <aside class="nav-sidebar" aria-label="站点导航">
+    <a class="nav-brand" href="../monitor/" aria-label="TideWatch 监测总览"><span class="nav-brand-name"><strong>Tide</strong><span>Watch</span></span><span class="nav-tide-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="nav-brand-caption">RIVER TRACE</span></a>
+    <section class="nav-group"><h2>监测</h2>
+      <a class="nav-item" href="../monitor/"><svg viewBox="0 0 14 14" aria-hidden="true"><rect x="1.5" y="1.5" width="4" height="4"/><rect x="8.5" y="1.5" width="4" height="4"/><rect x="1.5" y="8.5" width="4" height="4"/><rect x="8.5" y="8.5" width="4" height="4"/></svg><span>监测总览</span></a>
+      <a class="nav-item" href="../monitor/3d.html"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M1 10l4-6 3 3 5-5 M1 13h12"/></svg><span>河道 3D</span></a>
+      <a class="nav-item" href="../monitor/#mon-reaches"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 12V8 M7 12V2 M12 12V5"/></svg><span>断面读数</span></a>
+    </section>
+    <section class="nav-group"><h2>溯源</h2>
+      <a class="nav-item" href="../workbench/"><svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5.5"/><path d="M7 3.5V7l2.5 1.5"/></svg><span>溯源归因</span></a>
+      <a class="nav-item" href="../monitor/#mon-events"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1.5l6 11H1z M7 5v3 M7 10v.5"/></svg><span>事件记录</span></a>
+      <a class="nav-item nav-current" href="./multimodal.html" aria-current="page"><svg viewBox="0 0 14 14" aria-hidden="true"><rect x="1.5" y="2.5" width="11" height="9" rx="1"/><path d="M5.5 5l4 2-4 2z"/></svg><span>多模态</span></a>
+    </section>
+    <section class="nav-group"><h2>参考</h2>
+      <a class="nav-item" href="./compare.html"><svg viewBox="0 0 14 14" aria-hidden="true"><rect x="1.5" y="1.5" width="11" height="11"/><path d="M7 1.5v11 M3.5 4h1 M9 9.5h1.5"/></svg><span>规则对照</span></a>
+      <a class="nav-item" href="../monitor/#mon-about"><svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5.5"/><path d="M7 6v4 M7 3.5v.5"/></svg><span>说明与边界</span></a>
+    </section>
+    <div class="nav-bottom">TideWatch Trace v1.0<br>数据为模拟推送</div>
+  </aside>
+  <div class="aux-workspace">
 
   <header class="topbar">
     <h1>TideWatch 多模态交互（Camera / ASR / TTS）</h1>
@@ -122,7 +174,7 @@
     </div>
   </header>
 
-  <div id="disconnect-banner" class="banner hidden">⚠ MQTT 连接已断开，正在自动重连 …</div>
+  <div id="disconnect-banner" class="banner hidden"><svg class="page-warning" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1.5l6 11H1z M7 5v3 M7 10v.5"/></svg> MQTT 连接已断开，正在自动重连 …</div>
 
   <main class="grid">
     <article class="card" id="card-reach-a">
@@ -191,7 +243,7 @@
       <div id="photo-box" class="hidden">
         <img id="photo-img" alt="现场照片">
         <div class="meta" id="photo-meta">—</div>
-        <a id="photo-download" download="tidewatch_photo.png">⬇ 下载照片</a>
+        <a id="photo-download" download="tidewatch_photo.png">下载照片</a>
       </div>
     </div>
 
@@ -227,6 +279,9 @@
   </footer>
 
   <div id="toast" class="toast">已发送</div>
+
+  <footer class="aux-footer"><span>TideWatch Trace v1.0 · 判级规则 R-1.2 · 数据为模拟推送</span><span>多模态交互</span></footer>
+  </div>
 
   <script src="vendor/mqtt.min.js"></script>
   <script src="js/rules.js"></script>

@@ -4,15 +4,34 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TideWatch 移动端</title>
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/nav.css">
 <link rel="stylesheet" href="css/mobile.css">
 <script src="vendor/mqtt.min.js"></script>
 <script src="js/rules.js"></script>
 <script src="js/mqtt_client.js"></script>
 <script src="js/mobile.js"></script>
+
+<style>
+  body { display: block; min-height: 100vh; background: var(--bg-0); }
+  .preview-toolbar { height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 24px; border-bottom: 1px solid var(--line); color: var(--text-1); background: var(--bg-sunk); font-size: 12px; }
+  .preview-toolbar strong { font-size: 17px; color: var(--text-0); }
+  .preview-stage { padding: 40px; }
+  .preview-caption { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; max-width: 700px; margin: 0 auto 24px; color: var(--text-2); font: 12px/1.6 var(--font-num); font-variant-numeric: tabular-nums; }
+  .preview-caption .nav-return { font-size: 12px; }
+  .preview-phone { position: relative; width: 390px; max-width: 100%; height: 844px; max-height: 844px; margin: 0 auto; border: 1px solid var(--line-strong); background: var(--bg-1); transform: translateZ(0); isolation: isolate; overflow: hidden; }
+  .preview-scroll { width: 100%; height: 100%; overflow-y: auto; }
+  .preview-phone .wrap { min-height: 100%; }
+  .page-warning { width: 14px; height: 14px; vertical-align: -2px; fill: none; stroke: currentColor; stroke-width: 1.5; }
+</style>
 </head>
 <body>
+  <div class="preview-toolbar"><strong>TideWatch</strong><span>移动端预览</span></div>
+  <div class="preview-stage">
+    <div class="preview-caption"><a class="nav-return" href="../monitor/"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M12 7H2 M6 3L2 7l4 4"/></svg><span>返回监测总览</span></a><span>移动端视图预览 · 390 × 844</span></div>
+    <div class="preview-phone"><div class="preview-scroll">
 
-  <div id="disconnect-banner" class="banner hidden">⚠ MQTT 连接已断开，正在重连 …</div>
+  <div id="disconnect-banner" class="banner hidden"><svg class="page-warning" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1.5l6 11H1z M7 5v3 M7 10v.5"/></svg> MQTT 连接已断开，正在重连 …</div>
 
   <div class="wrap">
 
@@ -99,5 +118,7 @@
 
   <div id="toast" class="toast">指令已发送</div>
 
+    </div></div>
+  </div>
 </body>
 </html>
