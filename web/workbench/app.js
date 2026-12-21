@@ -292,3 +292,97 @@ el("version-list").addEventListener("click", (event) => {
 el("backfill-form").addEventListener("submit", submitBackfill);
 el("retry-list").addEventListener("click", loadScenarios);
 loadScenarios();
+
+// 仅装饰已渲染的节点，保留原有请求、字段解析和事件委托。
+function decorateTraceScenarios() {
+  document.querySelectorAll("#scenario-list .scenario").forEach((button, index) => {
+    if (button.classList.contains("trace-decorated")) return;
+    button.classList.add("trace-decorated");
+    const top = button.querySelector(".scenario-top");
+    const serial = document.createElement("span");
+    serial.className = "trace-scenario-index";
+    serial.textContent = String(index + 1).padStart(2, "0");
+    serial.setAttribute("aria-hidden", "true");
+    const dot = document.createElement("i");
+    dot.className = "trace-status-dot";
+    dot.setAttribute("aria-hidden", "true");
+    const stateBadge = top.querySelector(".badge:not(.demo-badge)");
+    if (stateBadge) dot.style.backgroundColor = getComputedStyle(stateBadge).color;
+    top.prepend(serial, dot);
+  });
+}
+// 把原有八列信息收纳为四列，完整数值和排除依据仍可展开查看。
+function decorateTraceTables() {
+  document.querySelectorAll("#attribution-board-content table:not(.trace-candidate-table)").forEach((table) => {
+    table.classList.add("trace-candidate-table");
+    const headings = table.tHead.rows[0].cells;
+    headings[0].textContent = "候选断面";
+    headings[5].textContent = "分数";
+    headings[7].textContent = "判定";
+    const heading = document.createElement("th");
+    heading.className = "trace-reason";
+    heading.textContent = "理由";
+    table.tHead.rows[0].append(heading);
+    Array.from(table.tBodies[0].rows).forEach((row) => {
+      if (row.classList.contains("exclude-basis")) return;
+      const cells = Array.from(row.cells);
+      const reason = document.createElement("td");
+      reason.className = "trace-reason";
+      const details = document.createElement("details");
+      const summary = document.createElement("summary");
+      const basis = row.nextElementSibling?.classList.contains("exclude-basis") ? row.nextElementSibling : null;
+      summary.textContent = basis ? "排除依据见下方（展开指标）" : `${cells[1].textContent} · 证据${cells[6].textContent}（展开明细）`;
+      const list = document.createElement("dl");
+      [["角色",1],["绝对变化量",2],["滞后 / 分钟",3],["幅度衰减",4],["证据强度",6]].forEach(([label,index]) => {
+        const item = document.createElement("div");
+        const term = document.createElement("dt");
+        const value = document.createElement("dd");
+        term.textContent = label;
+        value.textContent = cells[index].textContent;
+        value.title = cells[index].title;
+        item.append(term,value);
+        list.append(item);
+      });
+      details.append(summary,list);
+      if (basis) {
+        basis.hidden = true;
+      }
+      reason.append(details);
+      if (basis) reason.append(basis.querySelector("ul").cloneNode(true));
+      row.append(reason);
+      cells[7].classList.add("trace-decision");
+      const colors = {"保留":"--green", "已排除":"--idle", "传播经过":"--blue", "未排除":"--amber", "待核实":"--amber"};
+      cells[7].style.setProperty("--trace-status", `var(${colors[cells[7].textContent] || "--idle"})`);
+    });
+  });
+}
+// 引用说明取自页面现有分组，不增补任何观测数据或归因结论。
+function decorateTraceEvidence() {
+  document.querySelectorAll("#evidence-chain-content h4").forEach((heading) => {
+    if (heading.nextElementSibling?.classList.contains("trace-evidence-reference")) return;
+    const reference = document.createElement("p");
+    reference.className = "trace-evidence-reference";
+    reference.textContent = `引用：当前归因版本 · ${heading.textContent}`;
+    heading.after(reference);
+  });
+}
+// 观察展示节点，让既有运行、版本切换和补数流程继续负责数据更新。
+function initTracePresentation() {
+  const mirrorSelection = () => {
+    document.querySelector(".trace-current-scenario").textContent = el("selection-label").textContent;
+  };
+  const mirrorResult = () => {
+    const summary = document.querySelector(".trace-result-summary");
+    summary.replaceChildren(...Array.from(el("active-anomaly-content").querySelectorAll(".badge,.conclusion,.run-meta")).map((node) => node.cloneNode(true)));
+    if (!summary.childNodes.length) summary.textContent = el("active-anomaly-content").textContent;
+  };
+  new MutationObserver(decorateTraceScenarios).observe(el("scenario-list"), {childList:true, subtree:true});
+  new MutationObserver(mirrorSelection).observe(el("selection-label"), {childList:true});
+  new MutationObserver(decorateTraceTables).observe(el("attribution-board-content"), {childList:true, subtree:true});
+  new MutationObserver(decorateTraceEvidence).observe(el("evidence-chain-content"), {childList:true});
+  new MutationObserver(mirrorResult).observe(el("active-anomaly-content"), {childList:true});
+  decorateTraceScenarios();
+  mirrorSelection();
+  mirrorResult();
+}
+initTracePresentation();

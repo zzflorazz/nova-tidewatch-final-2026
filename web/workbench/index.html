@@ -4,36 +4,32 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
-  <title>TideWatch Trace V1.0 · 多断面异常溯源工作台</title>
+  <title>多断面异常溯源工作台 · TideWatch</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="./style.css">
   <script src="./app.js" defer></script>
 </head>
-<body>
-  <header class="topbar">
-    <div class="brand"><span class="brand-mark" aria-hidden="true">≈</span><h1>TideWatch Trace <span>V1.0 · 多断面异常溯源工作台</span></h1></div>
-    <div class="topbar-actions">
-      <a class="monitor-link" href="../monitor/index.html">监测视图</a>
-      <span class="connection" id="connection" role="status">正在读取场景…</span>
-    </div>
-  </header>
-  <p class="workbench-purpose">本页基于告警后的断面数据做候选来源分析。监测台看「哪里异常」，工作台看「来源在哪、下一步查哪」。</p>
-  <div class="simulation"><strong>SIMULATED</strong><span>全部数据为教学模拟，非真实水体观测</span></div>
+<body class="trace-layout">
+  <aside class="sidebar" aria-labelledby="scenarios-heading">
+    <div class="brand"><h1>TideWatch Trace</h1><p>多断面异常溯源工作台</p></div>
+    <a class="monitor-link" href="../monitor/"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M12 7H2 M6 3L2 7l4 4"/></svg><span>返回监测台</span></a>
+    <div class="section-heading sidebar-heading"><h2 id="scenarios-heading">演示场景</h2><span id="scenario-count">—</span></div>
+    <p class="subtle sidebar-help">点击场景，运行归因并查看证据。</p>
+    <div id="scenario-list" aria-busy="true"><p class="subtle">正在加载场景列表…</p></div>
+    <button id="retry-list" class="retry" hidden>重新加载场景</button>
+    <p class="sidebar-footer">固定输入 · 可回查版本<br>候选排序不等于因果证明</p>
+    <div class="trace-sidebar-status"><span class="connection" id="connection" role="status">正在读取场景…</span><span id="selection-label">尚未选择场景</span></div>
+  </aside>
   <main class="workspace">
-    <aside class="sidebar" aria-labelledby="scenarios-heading">
-      <div class="section-heading"><h2 id="scenarios-heading">选择场景</h2><span id="scenario-count">—</span></div>
-      <p class="subtle sidebar-help">点击场景，运行归因并查看证据。</p>
-      <div id="scenario-list" aria-busy="true"><p class="subtle">正在加载场景列表…</p></div>
-      <button id="retry-list" class="retry" hidden>重新加载场景</button>
-      <p class="sidebar-footer">固定输入 · 可回查版本<br>候选排序不等于因果证明</p>
-    </aside>
-    <section id="results" class="results" aria-labelledby="results-heading" aria-busy="false">
-      <div class="section-heading"><h2 id="results-heading">归因结果</h2><span id="selection-label">尚未选择场景</span></div>
-      <div id="feedback" role="status" aria-live="polite"></div>
+    <header class="trace-page-heading"><h2>异常溯源</h2><span class="trace-current-scenario">尚未选择场景</span></header>
+    <p class="workbench-purpose">本页基于告警后的断面数据做候选来源分析。监测台看「哪里异常」，工作台看「来源在哪、下一步查哪」。</p>
+    <div class="simulation"><strong>SIMULATED</strong><span>全部数据为教学模拟，非真实水体观测</span></div>
+    <div id="feedback" role="status" aria-live="polite"></div>
       <nav class="result-nav" aria-label="结果区导航">
         <a href="#overview">总览</a><a href="#active-anomaly">活动异常</a><a href="#attribution-board">归因看板</a><a href="#evidence-chain">证据链</a><a href="#next-check">下一步排查</a>
       </nav>
-      <div id="result-content">
+    <div id="result-content">
+
         <section id="overview" class="result-block" aria-labelledby="overview-heading">
           <h3 id="overview-heading">总览 <span>Overview</span></h3>
           <div id="overview-content"><p class="empty-small">从左侧选择场景并运行，查看 A → B → C 的当前观测、基线与数据状态。</p></div>
@@ -59,7 +55,12 @@
           <h3 id="next-check-heading">下一步排查 <span>Next Check</span></h3>
           <div id="next-check-content"><p class="empty-small">运行后按原有优先级列出查什么、在哪查及对应证据缺口。</p></div>
         </section>
-      </div>
+    </div>
+    <section id="results" class="results result-block" aria-labelledby="results-heading" aria-busy="false">
+      <h3 id="results-heading">归因结果</h3>
+      <div class="trace-result-summary"><p class="empty-small">选择场景后，回查当前版本的结论与运行记录。</p></div>
+      <p class="trace-result-note">结论来自同一次归因输出，模型不改变业务判断。</p>
+    </section>
       <section id="backfill-section" class="result-block backfill-section" hidden aria-labelledby="backfill-heading">
         <h3 id="backfill-heading">追加迟到样本</h3>
         <p class="backfill-note">模拟录入，仅用于演示迟到数据回补</p>
@@ -77,8 +78,7 @@
           <p id="backfill-feedback" role="status" aria-live="polite"></p>
         </form>
       </section>
-      <footer class="result-footer">TideWatch Trace · 结论来自同一次归因输出，模型不改变业务判断。</footer>
-    </section>
+    <footer class="result-footer"><a href="../monitor/index.html" aria-label="监测视图">TideWatch Trace v1.0</a> · 判级规则 R-1.2 · 数据为模拟推送</footer>
   </main>
   <noscript>工作台需要启用 JavaScript，才能读取场景与运行归因。</noscript>
 </body>
