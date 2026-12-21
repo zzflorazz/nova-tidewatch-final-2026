@@ -1,6 +1,6 @@
 (function () {
 // TideWatch 3D 数字空间（E1）
-// Three.js r128（CDN，非模块）+ OrbitControls
+// 仓库内 Three.js r128（非模块）+ OrbitControls
 // 3 个断面各占河道一段：水面颜色/高度随 status/waterLevel 变化，洪水预警闪烁+波动，
 // 优先关注红色脉冲光圈（复用 calcPriority），事件状态（OPEN/HANDLING/RECOVERED）以状态牌体现
 // 所有数据来自 MQTT tidewatch/+/data 与 tidewatch/events/+，不做轮询
@@ -66,8 +66,8 @@ function initScene() {
   container.appendChild(renderer.domElement);
 
   scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x0a1628);
-  scene.fog = new THREE.Fog(0x0a1628, 75, 160);
+  scene.background = makeSkyGradientTexture();
+  scene.fog = new THREE.Fog(0x0f2233, 90, 190);
 
   camera = new THREE.PerspectiveCamera(50, width / height, 0.1, 500);
   if (width / height < 1.6) camera.position.set(0, 20, 42);
@@ -93,9 +93,10 @@ function initScene() {
   const groundGeo = new THREE.PlaneGeometry(160, 90, 120, 60);
   const groundPos = groundGeo.attributes.position;
   const groundColors = [];
-  const wetColor = new THREE.Color(0x344838);
-  const grassColor = new THREE.Color(0x356348);
-  const outerColor = new THREE.Color(0x69756a);
+  const wetColor = new THREE.Color(0x33402f);
+  const grassColor = new THREE.Color(0x37503a);
+  const outerColor = new THREE.Color(0x5b6257);
+  const waterlineColor = new THREE.Color(0x2a3529);
   for (let i = 0; i < groundPos.count; i++) {
     const x = groundPos.getX(i), z = -groundPos.getY(i);
     const distance = Math.abs(z - bendZ(x));
@@ -104,8 +105,11 @@ function initScene() {
     const height = 0.25 / 0.65 + rolling * terrainSmoothstep(5, 15, distance) -
       2.0 * (1 - terrainSmoothstep(0, 5, distance));
     groundPos.setZ(i, height);
-    const color = wetColor.clone().lerp(grassColor, terrainSmoothstep(8, 14, distance));
-    color.lerp(outerColor, terrainSmoothstep(22, 43, distance));
+    // 色带距离从两岸五米河缘起算，水线湿痕只影响颜色。
+    const bankDistance = Math.max(0, distance - 5);
+    const color = wetColor.clone().lerp(grassColor, terrainSmoothstep(2.5, 3.5, bankDistance));
+    color.lerp(outerColor, terrainSmoothstep(13, 15, bankDistance));
+    color.lerp(waterlineColor, 1 - terrainSmoothstep(0, 1.2, bankDistance));
     groundColors.push(color.r, color.g, color.b);
   }
   groundGeo.setAttribute('color', new THREE.Float32BufferAttribute(groundColors, 3));
@@ -118,6 +122,7 @@ function initScene() {
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
   scene.add(ground);
+  buildRiverbankGravel(ground);
 
   // 河道（3 段，每段对应一个断面）+ 断面标记
   REACH_DEFS.forEach((def) => {
@@ -133,7 +138,71 @@ function initScene() {
   new ResizeObserver(onResize).observe(container);
   window.addEventListener('resize', onResize);
   animate();
+  console.log('[3d] 三角形数', renderer.info.render.triangles);
   console.log('[3d] 场景初始化完成');
+}
+
+// 用运行时画布生成天空渐变，不加载图片或外部资源。
+function makeSkyGradientTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 2;
+  canvas.height = 512;
+  const ctx = canvas.getContext('2d');
+  const gradient = ctx.createLinearGradient(0, 0, 0, 512);
+  gradient.addColorStop(0, '#071019');
+  gradient.addColorStop(0.5, '#0d1c2b');
+  gradient.addColorStop(1, '#16324a');
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, 2, 512);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.generateMipmaps = false;
+  texture.minFilter = texture.magFilter = THREE.LinearFilter;
+  return texture;
+}
+
+// 共享低面数几何体生成两岸碎石，索引噪声使每次初始化位置一致。
+function buildRiverbankGravel(ground) {
+  const geometry = new THREE.IcosahedronGeometry(0.28, 0);
+  const material = new THREE.MeshStandardMaterial({ roughness: 0.95, metalness: 0 });
+  const stones = new THREE.InstancedMesh(geometry, material, 120);
+  stones.name = 'river-bank-gravel';
+  const transform = new THREE.Object3D();
+  const dark = new THREE.Color(0x6b6b62), light = new THREE.Color(0x8a8a80);
+  const color = new THREE.Color();
+  const origin = new THREE.Vector3(), down = new THREE.Vector3(0, -1, 0);
+  const probe = new THREE.Raycaster(origin, down, 0, 20);
+  const noise = (index) => {
+    const value = Math.sin(index * 127.1 + 311.7) * 43758.5453;
+    return value - Math.floor(value);
+  };
+  ground.updateMatrixWorld(true);
+  let count = 0;
+  for (let side = -1; side <= 1; side += 2) {
+    for (let i = 0; i < 60; i++) {
+      const index = i + (side + 1) * 30;
+      const x = -68 + (i + 0.2 + noise(index + 1) * 0.6) * 136 / 60;
+      // 避开堰体与闸门；内侧留出墙厚和弯曲接头的安全间距。
+      if (Math.abs(x + 8) < 1.2 || Math.abs(x - 11) < 1.2) continue;
+      const z = bendZ(x) + side * (3.75 + noise(index + 121) * 0.15);
+      origin.set(x, 10, z);
+      probe.set(origin, down);
+      const hits = probe.intersectObject(ground, false);
+      if (!hits.length) continue;
+      transform.position.set(x, hits[0].point.y + 0.025, z);
+      transform.rotation.set(0, noise(index + 241) * Math.PI * 2, 0);
+      transform.scale.set(0.8 + noise(index + 361) * 0.3, 0.48 + noise(index + 481) * 0.08,
+        0.8 + noise(index + 601) * 0.3);
+      transform.updateMatrix();
+      stones.setMatrixAt(count, transform.matrix);
+      stones.setColorAt(count, color.copy(dark).lerp(light, noise(index + 721)));
+      count++;
+    }
+  }
+  stones.count = count;
+  stones.instanceMatrix.needsUpdate = true;
+  if (stones.instanceColor) stones.instanceColor.needsUpdate = true;
+  stones.receiveShadow = true;
+  scene.add(stones);
 }
 
 // 平滑插值用于河谷、河岸和植被之间的连续过渡。
