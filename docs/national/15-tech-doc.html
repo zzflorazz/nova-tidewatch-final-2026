@@ -402,7 +402,7 @@
   <p class="cv-sub">河道水位水质智能监测系统 · 作品介绍文档</p>
   <p class="cv-tag">面向园区水系的多断面异常溯源与排查辅助系统</p>
   <p class="cv-meta">Vibecoding 赛道 · 作品号 2135159 · 国赛版</p>
-  <p class="cv-group">参赛组别：________</p>
+  <p class="cv-group">参赛组别：B 组</p>
 
   <div class="cv-info">
     <div><span class="k">版本</span><span class="v">V1.0（标签 v1.0-final，提交 9428ab1）</span></div>
@@ -421,10 +421,10 @@
   <p class="cv-note">本文记录系统的设计取舍、AI 协作中的意图控制、验证结果与可复现步骤。排序分为相对分，不是概率，也不是因果证明；缺证据时系统保留“来源未定”。</p>
 
   <div class="cv-date">2026 年 12 月</div>
-  <div class="pf">第 1 页 / 共 29 页</div>
+  <div class="pf">第 1 页 / 共 30 页</div>
 </section>
 
-<!-- ============================ 第 2 页：目录 ============================ -->
+<!-- ============================ 第 1 页：目录 ============================ -->
 <section class="sheet">
   <h1 class="toc-title">目录</h1>
   <!-- TODO: 最终分页后校准目录页码 -->
@@ -438,40 +438,41 @@
     <div class="row l2"><span class="t">2.1　总体架构与数据流</span><i class="dots"></i><span class="pg">6</span></div>
     <div class="row l2"><span class="t">2.2　技术选型与代价</span><i class="dots"></i><span class="pg">6</span></div>
     <div class="row l2"><span class="t">2.3　AI 生成代码的工程约束</span><i class="dots"></i><span class="pg">7</span></div>
+    <div class="row l2"><span class="t">2.4　三维河道视图的约束与取舍</span><i class="dots"></i><span class="pg">9</span></div>
 
-    <div class="row l1"><span class="t">三、意图控制：我如何驾驭 AI</span><i class="dots"></i><span class="pg">9</span></div>
-    <div class="row l2"><span class="t">3.1　四步方法与验收口径</span><i class="dots"></i><span class="pg">9</span></div>
-    <div class="row l2"><span class="t">3.2　案例 01：S1 基线分断面判定</span><i class="dots"></i><span class="pg">10</span></div>
-    <div class="row l2"><span class="t">3.3　案例 02：S2 传播经过判定</span><i class="dots"></i><span class="pg">11</span></div>
-    <div class="row l2"><span class="t">3.4　案例 03：S3/S5 缺证据归因</span><i class="dots"></i><span class="pg">12</span></div>
-    <div class="row l2"><span class="t">3.5　阶段边界与交接</span><i class="dots"></i><span class="pg">13</span></div>
+    <div class="row l1"><span class="t">三、意图控制：我如何驾驭 AI</span><i class="dots"></i><span class="pg">10</span></div>
+    <div class="row l2"><span class="t">3.1　四步方法与验收口径</span><i class="dots"></i><span class="pg">10</span></div>
+    <div class="row l2"><span class="t">3.2　案例 01：S1 基线分断面判定</span><i class="dots"></i><span class="pg">11</span></div>
+    <div class="row l2"><span class="t">3.3　案例 02：S2 传播经过判定</span><i class="dots"></i><span class="pg">12</span></div>
+    <div class="row l2"><span class="t">3.4　案例 03：S3/S5 缺证据归因</span><i class="dots"></i><span class="pg">13</span></div>
+    <div class="row l2"><span class="t">3.5　阶段边界与交接</span><i class="dots"></i><span class="pg">14</span></div>
 
-    <div class="row l1"><span class="t">四、可复现性论证</span><i class="dots"></i><span class="pg">15</span></div>
-    <div class="row l2"><span class="t">4.1　最小可跑路径</span><i class="dots"></i><span class="pg">15</span></div>
-    <div class="row l2"><span class="t">4.2　实测记录：时间、失败与修复</span><i class="dots"></i><span class="pg">15</span></div>
-    <div class="row l2"><span class="t">4.3　确定性：哪些必须一致，哪些允许变</span><i class="dots"></i><span class="pg">18</span></div>
-    <div class="row l2"><span class="t">4.4　资源清单与缺失时的行为</span><i class="dots"></i><span class="pg">19</span></div>
-    <div class="row l2"><span class="t">4.5　复现失败排查</span><i class="dots"></i><span class="pg">20</span></div>
+    <div class="row l1"><span class="t">四、可复现性论证</span><i class="dots"></i><span class="pg">16</span></div>
+    <div class="row l2"><span class="t">4.1　最小可跑路径</span><i class="dots"></i><span class="pg">16</span></div>
+    <div class="row l2"><span class="t">4.2　实测记录：时间、失败与修复</span><i class="dots"></i><span class="pg">16</span></div>
+    <div class="row l2"><span class="t">4.3　确定性：哪些必须一致，哪些允许变</span><i class="dots"></i><span class="pg">19</span></div>
+    <div class="row l2"><span class="t">4.4　资源清单与缺失时的行为</span><i class="dots"></i><span class="pg">20</span></div>
+    <div class="row l2"><span class="t">4.5　复现失败排查</span><i class="dots"></i><span class="pg">21</span></div>
 
-    <div class="row l1"><span class="t">五、验证与效果</span><i class="dots"></i><span class="pg">21</span></div>
-    <div class="row l2"><span class="t">5.1　六个固定场景与一个对照</span><i class="dots"></i><span class="pg">21</span></div>
-    <div class="row l2"><span class="t">5.2　性能与资源</span><i class="dots"></i><span class="pg">22</span></div>
-    <div class="row l2"><span class="t">5.3　异常与降级</span><i class="dots"></i><span class="pg">22</span></div>
-    <div class="row l2"><span class="t">5.4　可解释重排序的边界</span><i class="dots"></i><span class="pg">23</span></div>
+    <div class="row l1"><span class="t">五、验证与效果</span><i class="dots"></i><span class="pg">22</span></div>
+    <div class="row l2"><span class="t">5.1　六个固定场景与一个对照</span><i class="dots"></i><span class="pg">22</span></div>
+    <div class="row l2"><span class="t">5.2　性能与资源</span><i class="dots"></i><span class="pg">23</span></div>
+    <div class="row l2"><span class="t">5.3　异常与降级</span><i class="dots"></i><span class="pg">23</span></div>
+    <div class="row l2"><span class="t">5.4　可解释重排序的边界</span><i class="dots"></i><span class="pg">24</span></div>
 
-    <div class="row l1"><span class="t">六、演进链路</span><i class="dots"></i><span class="pg">25</span></div>
-    <div class="row l2"><span class="t">6.1　版本与关键提交</span><i class="dots"></i><span class="pg">25</span></div>
-    <div class="row l2"><span class="t">6.2　提交节奏</span><i class="dots"></i><span class="pg">25</span></div>
-    <div class="row l2"><span class="t">6.3　三个转折点</span><i class="dots"></i><span class="pg">26</span></div>
+    <div class="row l1"><span class="t">六、演进链路</span><i class="dots"></i><span class="pg">26</span></div>
+    <div class="row l2"><span class="t">6.1　版本与关键提交</span><i class="dots"></i><span class="pg">26</span></div>
+    <div class="row l2"><span class="t">6.2　提交节奏</span><i class="dots"></i><span class="pg">26</span></div>
+    <div class="row l2"><span class="t">6.3　三个转折点</span><i class="dots"></i><span class="pg">27</span></div>
 
-    <div class="row l1"><span class="t">七、已知限制与边界</span><i class="dots"></i><span class="pg">27</span></div>
+    <div class="row l1"><span class="t">七、已知限制与边界</span><i class="dots"></i><span class="pg">28</span></div>
 
-    <div class="row l1"><span class="t">附录 A　AI 对话摘录</span><i class="dots"></i><span class="pg">28</span></div>
+    <div class="row l1"><span class="t">附录 A　AI 对话摘录</span><i class="dots"></i><span class="pg">29</span></div>
   </div>
-  <div class="pf">第 2 页 / 共 29 页</div>
+  <div class="pf">第 2 页 / 共 30 页</div>
 </section>
 
-<!-- ============================ 第 3 页 ============================ -->
+<!-- ============================ 第 2 页 ============================ -->
 <section class="sheet">
   <h1 class="ch">一、问题与产品定位</h1>
   <p class="lead">摘要。园区水系由多个断面串联，值班人员看到下游浊度越界时，往往说不清“先查哪一段”。TideWatch Trace 用分断面历史基线、拓扑传播时序与本地记录，给出候选来源、排除依据、证据缺口和下一步核查建议；缺证据时保留“来源未定”。系统不预测扩散，不输出因果概率，也不自动控制设备。全部数据为教学模拟。最终版本为 v1.0-final（9428ab1），37 次提交，156 项测试通过；六个固定场景加一个自建对照。本文重点说明三件事：我如何约束 AI、结果如何验证、别人如何复现。</p>
@@ -493,10 +494,10 @@
     <p class="fig-note">输入固定、规则固定、模型固定；每个结论可回到对应版本和证据。</p>
     <figcaption>图 1-1　从数据快照到排查建议的处理链。系统输出候选、依据、缺口和建议，不输出“已证明来源”。</figcaption>
   </figure>
-  <div class="pf">第 3 页 / 共 29 页</div>
+  <div class="pf">第 3 页 / 共 30 页</div>
 </section>
 
-<!-- ============================ 第 4 页 ============================ -->
+<!-- ============================ 第 3 页 ============================ -->
 <section class="sheet">
   <figure class="ph">
     <img src="assets/doc/fig-1-2.png" style="width:96%" alt="工作台首屏：左侧演示场景列表，右侧为总览数据健康与活动异常结论">
@@ -520,10 +521,10 @@
       <tr><td class="c">不做</td><td>不预测污染扩散范围、不输出因果概率、不自动控制闸门或设备。</td><td>数据是模拟的，缺少水动力与实时校准；越界承诺会误导处置。</td></tr>
     </tbody>
   </table>
-  <div class="pf">第 4 页 / 共 29 页</div>
+  <div class="pf">第 4 页 / 共 30 页</div>
 </section>
 
-<!-- ============================ 第 5 页 ============================ -->
+<!-- ============================ 第 4 页 ============================ -->
 <section class="sheet">
   <table>
     <colgroup><col style="width:14mm"><col style="width:96mm"><col style="width:64mm"></colgroup>
@@ -549,10 +550,10 @@
   </table>
 
   <p>一句话概括差异：别人给一个答案，这个系统给“答案 + 依据 + 缺口 + 下一步”，并且在证据不够时允许没有答案。</p>
-  <div class="pf">第 5 页 / 共 29 页</div>
+  <div class="pf">第 5 页 / 共 30 页</div>
 </section>
 
-<!-- ============================ 第 6 页 ============================ -->
+<!-- ============================ 第 5 页 ============================ -->
 <section class="sheet">
   <h1 class="ch">二、系统架构与工程约束</h1>
   <h2>2.1　总体架构与数据流</h2>
@@ -603,10 +604,10 @@
       <tr><td>运行时不调用大模型</td><td>离线、确定性、可测试；解释文字由模板生成。</td><td>解释措辞不如大模型灵活；复杂问答不在范围内。</td></tr>
     </tbody>
   </table>
-  <div class="pf">第 6 页 / 共 29 页</div>
+  <div class="pf">第 6 页 / 共 30 页</div>
 </section>
 
-<!-- ============================ 第 7 页 ============================ -->
+<!-- ============================ 第 6 页 ============================ -->
 <section class="sheet">
   <p>这些选择共同服务于一个目标：让评委或同事在一台普通 Mac 上，用不到一分钟把系统跑起来，并且看到可核对的输出。没有为了“看起来更工程化”引入数据库服务、消息队列或前端框架。</p>
 
@@ -627,10 +628,10 @@
       <tr><td>失败不隐藏</td><td>模型缺失返回 503 中文错误；工作台显示真实接口错误。</td><td><code>backend/api.py:52, 163</code></td><td>手工移走模型文件，观察降级行为。</td></tr>
     </tbody>
   </table>
-  <div class="pf">第 7 页 / 共 29 页</div>
+  <div class="pf">第 7 页 / 共 30 页</div>
 </section>
 
-<!-- ============================ 第 8 页 ============================ -->
+<!-- ============================ 第 7 页 ============================ -->
 <section class="sheet">
   <figure>
     <pre><code>324     checks = []
@@ -655,7 +656,26 @@
   </figure>
 
   <p>这张代码片段说明一个关键点：“不猜”不是文案，而是分支顺序。缺测优先于“完整”，完整优先于多源，多源优先于默认未定。AI 可以写这段分支，但分支的含义、优先级和测试断言由我定义；否则很容易退化成“总能给出一个第一名”。</p>
-  <div class="pf">第 8 页 / 共 29 页</div>
+  <div class="pf">第 8 页 / 共 30 页</div>
+</section>
+
+<!-- ============================ 第 8 页 ============================ -->
+<section class="sheet">
+  <h2>2.4　三维河道视图的约束与取舍</h2>
+  <p>三维视图不是装饰。评委或同事要在一个画面里看懂“上游—中游—下游”的串联关系、当前哪个断面被优先关注，以及水位相对基线偏了多少。因此河道、护岸、闸门和跌水堰按拓扑顺序摆在同一场景内，断面以垂直切片表示，旁边直接标出相对基线的水位偏移（如 +1.3 m）。颜色只承担状态语义：正常、高水位、洪水、浑浊四色与页面 KPI 同源，不额外引入装饰色。</p>
+  <p>渲染用仓库内自带的 three.js r128，不引用 CDN，也不开后处理通道。单场景约 24,984 个三角形，方向光阴影贴图 1024，全部逻辑在 <code>web/js/scene3d.js</code> 一处维护：既服务监测台内嵌的 1170×338 区域，也服务 <code>/monitor/3d.html</code> 的全屏视图，尺寸变化由 ResizeObserver 触发重设，避免两套实现走样。首版曾因材质与环境光叠加导致过曝，实测纯白像素占比 1.54%；收敛曝光与粗糙度后降到 0.01%，代价是水面不再做实时反射与折射。</p>
+  <p>取舍写在这里而不是藏在代码里：不做接触硬化阴影，不做景深与泛光，水面用贴图与法线扰动模拟，换取集显笔记本上稳定的交互与可重复的截图。需要说明的是，本轮只统计了几何规模与像素分布，没有做帧率基准测试，因此文档不给出具体帧率；三维视图也不承担归因判断，结论仍以工作台的文字结论与证据为准。</p>
+
+  <figure class="ph">
+    <img src="assets/doc/fig-2-3.png" style="width:88%" alt="全屏三维河道视图：三段河道、护岸、闸门与断面切片">
+    <figcaption>图 2-3　全屏三维河道视图（2026-12-22，最终版本）。三段河道、护岸、闸门与跌水堰按拓扑顺序排列，断面以垂直切片表示并标注水位偏移；右上为断面详情入口。</figcaption>
+  </figure>
+
+  <figure class="ph">
+    <img src="assets/doc/fig-2-4.png" style="width:62%" alt="监测台内嵌的三维视图">
+    <figcaption>图 2-4　监测台内嵌的三维视图（1170×338）。与全屏视图共用同一份 <code>scene3d.js</code>，尺寸随容器变化，图例固定右下。</figcaption>
+  </figure>
+  <div class="pf">第 9 页 / 共 30 页</div>
 </section>
 
 <!-- ============================ 第 9 页 ============================ -->
@@ -677,7 +697,7 @@
   </table>
 
   <p>这套方法的核心是把“我觉得不对”变成可验证的差异。例如不说“结果好像不对”，而是说“S2 的 B 现在出现在独立来源里，但它的时间窗是 A→B 传播，期望 role=propagation_path，实际是 independent_source，请给出该字段的来源和修改后的输出”。AI 能理解具体差异，我也能复核修改是否真的发生。</p>
-  <div class="pf">第 9 页 / 共 29 页</div>
+  <div class="pf">第 10 页 / 共 30 页</div>
 </section>
 
 <!-- ============================ 第 10 页 ============================ -->
@@ -708,7 +728,7 @@
   </table>
 
   <p class="note">这段纠偏没有改业务代码，改的是验证方法。它说明“测试通过”不等于“验证有效”：如果环境里还有另一个写入源，页面正常也可能只是碰巧。</p>
-  <div class="pf">第 10 页 / 共 29 页</div>
+  <div class="pf">第 11 页 / 共 30 页</div>
 </section>
 
 <!-- ============================ 第 11 页 ============================ -->
@@ -739,7 +759,7 @@
   </table>
 
   <p class="note">这里的“第一次不对”是设计核对时发现的缺口，不是运行结果错误。我没有把它写成“AI 把单源误判成多源”；事实是初版配置缺了一段窗口，导致传播链无法闭合。</p>
-  <div class="pf">第 11 页 / 共 29 页</div>
+  <div class="pf">第 12 页 / 共 30 页</div>
 </section>
 
 <!-- ============================ 第 12 页 ============================ -->
@@ -771,7 +791,7 @@
       <tr><td>测试</td><td>41 项通过。</td><td>实际 41 passed；提交 c39251b。</td></tr>
     </tbody>
   </table>
-  <div class="pf">第 12 页 / 共 29 页</div>
+  <div class="pf">第 13 页 / 共 30 页</div>
 </section>
 
 <!-- ============================ 第 13 页 ============================ -->
@@ -798,7 +818,7 @@
 
   <h2>3.5　阶段边界与交接</h2>
   <p>三个阶段不是“功能越多越好”，而是每次只增加一种判断能力。每阶段结束时，必须留下可运行的 CLI 输出、测试数字和一条真实提交；下一阶段只能在前一阶段通过后开始。这样做的好处是：出错时能定位到具体阶段，而不是在一大堆改动里猜。</p>
-  <div class="pf">第 13 页 / 共 29 页</div>
+  <div class="pf">第 14 页 / 共 30 页</div>
 </section>
 
 <!-- ============================ 第 14 页 ============================ -->
@@ -815,7 +835,7 @@
   </table>
 
   <p>交接时我只认三样东西：命令输出、测试数字、仓库里的提交。AI 的完成说明可以作为线索，但不能单独作为验收。这也是案例 03 的教训：完成说明写得再完整，如果改动不在正式仓库里，就不算完成。</p>
-  <div class="pf">第 14 页 / 共 29 页</div>
+  <div class="pf">第 15 页 / 共 30 页</div>
 </section>
 
 <!-- ============================ 第 15 页 ============================ -->
@@ -854,7 +874,7 @@
   </div>
 
   <p>合计不到 40 秒，加上打开工作台，远低于 10 分钟。仓库自带 .venv 的测试耗时为 156 passed, 1 warning in 6.45s；临时干净环境为 10.76 秒，差异来自无缓存安装后的首次导入和文件系统状态。两个数字都是真实运行结果，不互相替代。参赛包 03_复现指南 中的 29 秒记录来自已有缓存的临时副本；本文的 37.79 秒是无缓存干净副本，两者条件不同，不能直接比较。安装、生成与测试记录如图 4-1 所示。</p>
-  <div class="pf">第 15 页 / 共 29 页</div>
+  <div class="pf">第 16 页 / 共 30 页</div>
 </section>
 
 <!-- ============================ 第 16 页 ============================ -->
@@ -913,7 +933,7 @@ $ curl -s http://127.0.0.1:8010/api/health
 }</code></pre>
     <figcaption>图 4-2　启动与健康检查（终端实际输出）。count=7 表示六个固定场景加一个自建对照；模型缺失时该字段会变为 unavailable。</figcaption>
   </figure>
-  <div class="pf">第 16 页 / 共 29 页</div>
+  <div class="pf">第 17 页 / 共 30 页</div>
 </section>
 
 <!-- ============================ 第 17 页 ============================ -->
@@ -926,7 +946,7 @@ $ curl -s http://127.0.0.1:8010/api/health
     <li>本地 localhost 请求被代理截获：设置 <code>NO_PROXY=localhost,127.0.0.1</code> 后恢复；这不是代码问题。</li>
     <li>Web 隔离测试首次失败：后台模拟器持续发消息；暂停模拟器、发受控消息、恢复后再测；失败与复测条件已写入案例 01。</li>
   </ul>
-  <div class="pf">第 17 页 / 共 29 页</div>
+  <div class="pf">第 18 页 / 共 30 页</div>
 </section>
 
 <!-- ============================ 第 18 页 ============================ -->
@@ -951,7 +971,7 @@ $ curl -s http://127.0.0.1:8010/api/health
   </table>
 
   <p>一句话：证据和结论必须一致，运行标识和呈现时间可以变。这也是我把模型参数、特征顺序和版本哈希写进模型文件的原因——换模型必须能被发现。</p>
-  <div class="pf">第 18 页 / 共 29 页</div>
+  <div class="pf">第 19 页 / 共 30 页</div>
 </section>
 
 <!-- ============================ 第 19 页 ============================ -->
@@ -991,7 +1011,7 @@ $ curl -s http://127.0.0.1:8010/api/health
   </table>
 
   <p>标签与日期分布如图 4-3 所示。</p>
-  <div class="pf">第 19 页 / 共 29 页</div>
+  <div class="pf">第 20 页 / 共 30 页</div>
 </section>
 
 <!-- ============================ 第 20 页 ============================ -->
@@ -1031,7 +1051,7 @@ $ git log --format='%ad' --date=short | sort -u
   </table>
 
   <p>排查顺序固定为：路径 → 依赖 → 生成物 → 模型 → 端口 / 代理 → 页面缓存。这六步能覆盖本项目实际遇到的绝大多数问题；如果六步都通过仍失败，再去看代码和测试。</p>
-  <div class="pf">第 20 页 / 共 29 页</div>
+  <div class="pf">第 21 页 / 共 30 页</div>
 </section>
 
 <!-- ============================ 第 21 页 ============================ -->
@@ -1061,7 +1081,7 @@ $ git log --format='%ad' --date=short | sort -u
   </figure>
 
   <p>S2 与 S3 的结果如图 5-1、5-2 所示。</p>
-  <div class="pf">第 21 页 / 共 29 页</div>
+  <div class="pf">第 22 页 / 共 30 页</div>
 </section>
 
 <!-- ============================ 第 22 页 ============================ -->
@@ -1096,7 +1116,7 @@ $ git log --format='%ad' --date=short | sort -u
     <li>S5 缺测：不抛异常，返回 UNRESOLVED，给出缺证据和“优先恢复数据链并核对缺失时段观测”的建议；这是业务结果，不是系统故障。</li>
     <li>数据不可写：健康接口检查数据库可写性；不可写时报告 database.status 异常，工作台显示真实接口错误，不静默吞掉。</li>
   </ul>
-  <div class="pf">第 22 页 / 共 29 页</div>
+  <div class="pf">第 23 页 / 共 30 页</div>
 </section>
 
 <!-- ============================ 第 23 页 ============================ -->
@@ -1130,7 +1150,7 @@ $ git log --format='%ad' --date=short | sort -u
   </table>
 
   <p>这组数字不是业务结论准确率：40 个 single_upstream 测试场景在硬约束后只剩一个来源，排序天然成功；真正有候选选择的是 80 个 decoy 场景。训练与评估均为程序化合成数据，decoy 族的时间特征区分度较强，可能高估泛化能力；topology 与 local_evidence 共线，系数不能作独立因果解释。</p>
-  <div class="pf">第 23 页 / 共 29 页</div>
+  <div class="pf">第 24 页 / 共 30 页</div>
 </section>
 
 <!-- ============================ 第 24 页 ============================ -->
@@ -1143,7 +1163,7 @@ $ git log --format='%ad' --date=short | sort -u
   </figure>
 
   <p>重排序契约汇总为 total=6、order_changed=1、skipped=4：多数场景保留候选不足，模型按设计跳过；唯一发生顺序变化的是 D1。这个结果说明模型没有“为了显得有用而乱改”，也说明它只能在规则允许的池子里工作。</p>
-  <div class="pf">第 24 页 / 共 29 页</div>
+  <div class="pf">第 25 页 / 共 30 页</div>
 </section>
 
 <!-- ============================ 第 25 页 ============================ -->
@@ -1185,7 +1205,7 @@ $ git log --format='%ad' --date=short | sort -u
   <p>需要如实说明：不同日期数为 8，低于“至少 10 个不同日期”的建议值。我没有修改提交时间戳来凑数；日期分布是真实工作节奏的结果。若后续继续开发，应在新日期提交真实改动，而不是改历史。</p>
 
   <p>提交历史如图 6-1 所示。</p>
-  <div class="pf">第 25 页 / 共 29 页</div>
+  <div class="pf">第 26 页 / 共 30 页</div>
 </section>
 
 <!-- ============================ 第 26 页 ============================ -->
@@ -1210,7 +1230,7 @@ $ git log --format='%ad' --date=short | sort -u
   <p>转折点二：从“来源列表”到“传播经过与独立来源分离”。S2 之前，候选排序只关心“谁的变化大”。S2 引入传播窗口和 role 后，B 的 +28 被明确标为传播经过，排序分为 0；独立来源只剩 A。这个改动避免了“上游传播被当成第二个排污口”的常见误判。</p>
   <p>转折点三：从“隔离副本完成”到“正式仓库补丁复核”。S3/S5 阶段，AI 曾在隔离副本中完成改动并声称已保存；我要求 pwd、git status、git diff 和 unified diff，把改动转回正式仓库后再验收。这个转折点改变的不是算法，而是证据链：完成说明不再等于完成，只有仓库里的 diff 和可复现输出才算。</p>
   <p>三次转折都留下失败或缺口记录：S1 的 Web 隔离失败、S2 的 A→B 窗口缺失、S3/S5 的隔离副本错位。它们没有被改写成“一次成功”，这也是本文能作为过程证据的原因。</p>
-  <div class="pf">第 26 页 / 共 29 页</div>
+  <div class="pf">第 27 页 / 共 30 页</div>
 </section>
 
 <!-- ============================ 第 27 页 ============================ -->
@@ -1234,7 +1254,7 @@ $ git log --format='%ad' --date=short | sort -u
   </table>
 
   <p>这些限制不是“待办清单”，而是系统当前的能力边界。把它们写清楚，评审才能判断哪些结论可以采信、哪些只能作为排查线索。系统的价值不在于给出一个漂亮答案，而在于把“已知、未知、下一步”分开呈现。</p>
-  <div class="pf">第 27 页 / 共 29 页</div>
+  <div class="pf">第 28 页 / 共 30 页</div>
 </section>
 
 <!-- ============================ 第 28 页 ============================ -->
@@ -1252,7 +1272,7 @@ $ git log --format='%ad' --date=short | sort -u
     <img src="assets/doc/fig-a-2.png" style="width:66%" alt="案例 02 的原始要求对话截图">
     <figcaption>图 A-2　案例 02 的原始要求（2026-11-02 14:07，真实界面截图）。红框处要求“保留已经通过的 S1”，体现分阶段约束。</figcaption>
   </figure>
-  <div class="pf">第 28 页 / 共 29 页</div>
+  <div class="pf">第 29 页 / 共 30 页</div>
 </section>
 
 <!-- ============================ 第 29 页 ============================ -->
@@ -1263,7 +1283,7 @@ $ git log --format='%ad' --date=short | sort -u
   </figure>
 
   <p>对应关系：图 A-1 → 3.2 案例 01；图 A-2 → 3.3 案例 02；图 A-3 → 3.4 案例 03。完整对话记录见参赛材料 02_AI对话快照/99-完整对话记录.pdf（38 页，覆盖 S1、S2、S3、S5 与两次纠偏）。</p>
-  <div class="pf">第 29 页 / 共 29 页</div>
+  <div class="pf">第 30 页 / 共 30 页</div>
 </section>
 
 </body>
