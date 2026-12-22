@@ -1,0 +1,1270 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TideWatch Trace V1.0 作品介绍文档</title>
+<style>
+  @page { size: A4; margin: 0; }
+
+  * { box-sizing: border-box; }
+
+  html, body { margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+    font-size: 10.5pt;
+    line-height: 1.72;
+    color: #1a1a1a;
+    background: #f0f0ee;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* ---------- 页面容器：A4 210x297mm ---------- */
+  .sheet {
+    position: relative;
+    width: 210mm;
+    height: 297mm;
+    padding: 20mm 18mm;
+    background: #fff;
+    page-break-after: always;
+    break-after: page;
+    overflow: hidden;
+  }
+  .sheet:last-child { page-break-after: auto; break-after: auto; }
+
+  @media screen {
+    body { padding: 12mm 0; }
+    .sheet { margin: 0 auto 10mm; box-shadow: 0 2px 14px rgba(0,0,0,.14); }
+  }
+  @media print {
+    body { background: #fff; }
+    .sheet { margin: 0; box-shadow: none; }
+  }
+
+  /* ---------- 页脚 ---------- */
+  .pf {
+    position: absolute;
+    right: 18mm;
+    bottom: 11mm;
+    font-size: 8.5pt;
+    color: #7c7c76;
+    letter-spacing: .02em;
+  }
+
+  /* ---------- 标题层级 ---------- */
+  h1.ch {
+    font-size: 17pt;
+    font-weight: 700;
+    line-height: 1.35;
+    margin: 0 0 6mm;
+    padding-bottom: 3mm;
+    border-bottom: 1.1pt solid #1a1a1a;
+    letter-spacing: .01em;
+  }
+  h2 {
+    font-size: 12.5pt;
+    font-weight: 600;
+    line-height: 1.5;
+    margin: 5.4mm 0 2.4mm;
+  }
+  h3 {
+    font-size: 11pt;
+    font-weight: 600;
+    line-height: 1.5;
+    margin: 5mm 0 2mm;
+  }
+
+  p { margin: 0 0 3.1mm; text-align: justify; }
+  p.note { font-size: 9.5pt; color: #4a4a45; line-height: 1.65; }
+  .lead { margin-bottom: 4mm; }
+
+  .meta {
+    font-family: ui-monospace, Menlo, monospace;
+    font-size: 9.5pt;
+    color: #4a4a45;
+    margin: 0 0 2mm;
+    letter-spacing: .01em;
+  }
+
+  ul.list { margin: 0 0 3.2mm; padding-left: 5mm; }
+  ul.list li { margin-bottom: 1.6mm; text-align: justify; }
+
+  /* ---------- 行内代码与代码块 ---------- */
+  code {
+    font-family: ui-monospace, Menlo, monospace;
+    font-size: 9.5pt;
+    background: #f5f5f4;
+    padding: 0 1mm;
+    border-radius: 2px;
+  }
+  pre {
+    font-family: ui-monospace, Menlo, monospace;
+    font-size: 9.5pt;
+    line-height: 1.45;
+    background: #f5f5f4;
+    border: 1px solid #e4e4e0;
+    border-radius: 2px;
+    padding: 2.6mm 3mm;
+    margin: 0;
+    color: #232321;
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+  }
+  pre code { background: none; padding: 0; font-size: 9.5pt; }
+
+  /* 内容较密的页：代码块行距收紧，保证单页装下 */
+  .sheet.dense pre { line-height: 1.38; padding: 2.2mm 2.6mm; }
+  .sheet.dense figcaption { margin-top: 1.5mm; }
+
+  /* ---------- 表格 ---------- */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 9.5pt;
+    line-height: 1.55;
+    margin: 0 0 3.6mm;
+  }
+  caption {
+    caption-side: top;
+    text-align: left;
+    font-size: 9pt;
+    font-weight: 600;
+    color: #3a3a35;
+    padding: 0 0 1.6mm;
+  }
+  th, td {
+    border: 1px solid #d8d8d4;
+    padding: 5px 8px;
+    vertical-align: top;
+    text-align: left;
+  }
+  thead th { background: #f2f2ee; font-weight: 600; }
+  td.c, th.c { text-align: center; }
+  td.nw { white-space: nowrap; }
+  td code, th code { overflow-wrap: anywhere; }
+
+  /* ---------- 图 ---------- */
+  figure { margin: 0 0 3.6mm; }
+  figcaption {
+    margin-top: 2mm;
+    font-size: 8.5pt;
+    line-height: 1.6;
+    color: #55554f;
+    text-align: justify;
+  }
+  figure img {
+    display: block;
+    margin: 0 auto;
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    border: 1px solid #d8d8d4;
+  }
+
+  /* ---------- 图 1-1：处理链 ---------- */
+  .flow { display: flex; gap: 5mm; margin: 0; }
+  .flow .node {
+    position: relative;
+    flex: 1 1 0;
+    border: 1px solid #cfcfc9;
+    border-radius: 2px;
+    background: #fbfbfa;
+    padding: 2.4mm 1.6mm;
+    text-align: center;
+  }
+  .flow .node + .node::before {
+    content: "→";
+    position: absolute;
+    left: -4.4mm;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #a6a6a0;
+    font-size: 8.5pt;
+  }
+  .flow .t { font-size: 9pt; font-weight: 600; line-height: 1.4; }
+  .flow .s { font-size: 8pt; color: #55554f; line-height: 1.4; margin-top: .8mm; }
+  .fig-note {
+    margin: 2.4mm 0 0;
+    font-size: 8.5pt;
+    color: #4d4d48;
+    line-height: 1.6;
+  }
+
+  /* ---------- 图 2-1：分层架构 ---------- */
+  .arch { display: grid; gap: 1.6mm; }
+  .arch .layer {
+    display: grid;
+    grid-template-columns: 30mm 1fr;
+    border: 1px solid #cfcfc9;
+    border-radius: 2px;
+    background: #fbfbfa;
+    overflow: hidden;
+  }
+  .arch .lh {
+    background: #f2f2ee;
+    border-right: 1px solid #dcdcd8;
+    padding: 1.7mm 2mm;
+    font-size: 8.5pt;
+    font-weight: 600;
+    line-height: 1.45;
+  }
+  .arch .lc {
+    padding: 1.7mm 2mm;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.2mm 3.4mm;
+    font-size: 8.5pt;
+    line-height: 1.45;
+    color: #2f2f2b;
+  }
+  .arch .lc span { white-space: nowrap; }
+  .arch .band {
+    display: grid;
+    grid-template-columns: 30mm 1fr;
+    border: 1px dashed #cfcfc9;
+    border-radius: 2px;
+    background: #fff;
+  }
+  .arch .band .bh {
+    padding: 1.7mm 2mm;
+    font-size: 8.5pt;
+    font-weight: 600;
+    border-right: 1px dashed #dcdcd8;
+    line-height: 1.45;
+    color: #2f2f2b;
+  }
+  .arch .band .bc {
+    padding: 1.7mm 2mm;
+    font-size: 8.5pt;
+    line-height: 1.45;
+    color: #3a3a35;
+  }
+
+  /* ---------- 封面 ---------- */
+  .cover { display: flex; flex-direction: column; }
+  .cv-eyebrow {
+    font-size: 9pt;
+    letter-spacing: .2em;
+    color: #6d6d67;
+    margin-top: 6mm;
+  }
+  .cv-title {
+    font-size: 34pt;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -.01em;
+    margin: 8mm 0 0;
+  }
+  .cv-sub {
+    font-size: 15pt;
+    font-weight: 600;
+    line-height: 1.5;
+    margin: 6mm 0 0;
+  }
+  .cv-tag {
+    font-size: 10.5pt;
+    color: #4f4f49;
+    margin: 2.5mm 0 0;
+  }
+  .cv-meta {
+    font-size: 10.5pt;
+    margin: 14mm 0 0;
+    letter-spacing: .02em;
+  }
+  .cv-group {
+    font-size: 10.5pt;
+    margin: 2.5mm 0 0;
+    letter-spacing: .02em;
+  }
+  .cv-info {
+    margin: 10mm 0 0;
+    border-top: 1px solid #dcdcd8;
+    border-bottom: 1px solid #dcdcd8;
+    padding: 4mm 0;
+  }
+  .cv-info div {
+    display: grid;
+    grid-template-columns: 22mm 1fr;
+    font-size: 9.5pt;
+    line-height: 1.9;
+    color: #2f2f2b;
+  }
+  .cv-info .k { color: #7c7c76; }
+  .cv-info .v { font-family: ui-monospace, Menlo, monospace; }
+  .cv-info .v.zh { font-family: -apple-system, "PingFang SC", sans-serif; }
+  .cv-stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 3mm;
+    margin: 8mm 0 0;
+  }
+  .cv-stats .kpi {
+    border: 1px solid #dcdcd8;
+    border-radius: 2px;
+    padding: 3mm 2mm;
+    text-align: center;
+  }
+  .cv-stats .num {
+    font-family: ui-monospace, Menlo, monospace;
+    font-size: 15pt;
+    font-weight: 700;
+    line-height: 1.3;
+    display: block;
+  }
+  .cv-stats .lbl {
+    font-size: 8.5pt;
+    color: #5d5d57;
+    line-height: 1.45;
+    display: block;
+    margin-top: 1mm;
+  }
+  .cv-note {
+    font-size: 9.5pt;
+    line-height: 1.75;
+    color: #2f2f2b;
+    margin: auto 0 0;
+    text-align: justify;
+  }
+  .cv-date {
+    margin-top: 6mm;
+    font-size: 10.5pt;
+    letter-spacing: .06em;
+    color: #2f2f2b;
+  }
+
+  /* ---------- 目录 ---------- */
+  .toc-title {
+    font-size: 17pt;
+    font-weight: 700;
+    margin: 0 0 8mm;
+    padding-bottom: 3mm;
+    border-bottom: 1.1pt solid #1a1a1a;
+    letter-spacing: .06em;
+  }
+  .toc { font-size: 10.5pt; }
+  .toc .row {
+    display: flex;
+    align-items: baseline;
+    line-height: 1.9;
+  }
+  .toc .l1 { font-weight: 600; margin-top: 2.2mm; }
+  .toc .l2 { padding-left: 8mm; font-size: 10pt; color: #33332f; }
+  .toc .t { white-space: nowrap; }
+  .toc .dots {
+    flex: 1 1 auto;
+    border-bottom: 1px dotted #c4c4be;
+    margin: 0 2.5mm 1mm;
+  }
+  .toc .pg {
+    font-family: ui-monospace, Menlo, monospace;
+    font-size: 9.5pt;
+    color: #3a3a35;
+  }
+
+  /* ---------- 数据卡片（p15 计时） ---------- */
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 2.4mm;
+    margin: 0 0 4mm;
+  }
+  .kpi-row .kpi {
+    border: 1px solid #dcdcd8;
+    border-radius: 2px;
+    padding: 2.2mm 1.4mm;
+    text-align: center;
+    background: #fbfbfa;
+  }
+  .kpi-row .num {
+    font-family: ui-monospace, Menlo, monospace;
+    font-size: 11pt;
+    font-weight: 700;
+    display: block;
+    line-height: 1.35;
+  }
+  .kpi-row .lbl {
+    font-size: 8pt;
+    color: #5d5d57;
+    display: block;
+    line-height: 1.4;
+    margin-top: .8mm;
+  }
+</style>
+</head>
+<body>
+
+<!-- ============================ 第 1 页：封面 ============================ -->
+<section class="sheet cover">
+  <div class="cv-eyebrow">作品介绍文档 · PROJECT DOCUMENT</div>
+  <h1 class="cv-title">TideWatch Trace V1.0</h1>
+  <p class="cv-sub">河道水位水质智能监测系统 · 作品介绍文档</p>
+  <p class="cv-tag">面向园区水系的多断面异常溯源与排查辅助系统</p>
+  <p class="cv-meta">Vibecoding 赛道 · 作品号 2135159 · 国赛版</p>
+  <p class="cv-group">参赛组别：________</p>
+
+  <div class="cv-info">
+    <div><span class="k">版本</span><span class="v">V1.0（标签 v1.0-final，提交 9428ab1）</span></div>
+    <div><span class="k">日期</span><span class="v">2026-11-13</span></div>
+    <div><span class="k">参赛者</span><span class="v zh">文静怡</span></div>
+    <div><span class="k">仓库</span><span class="v">github.com/zzflorazz/nova-tidewatch-final-2026（公开）</span></div>
+  </div>
+
+  <div class="cv-stats">
+    <div class="kpi"><span class="num">37</span><span class="lbl">次提交</span></div>
+    <div class="kpi"><span class="num">156</span><span class="lbl">项测试通过</span></div>
+    <div class="kpi"><span class="num">6 + 1</span><span class="lbl">固定场景 + 对照</span></div>
+    <div class="kpi"><span class="num">12</span><span class="lbl">页意图控制与复现</span></div>
+  </div>
+
+  <p class="cv-note">本文记录系统的设计取舍、AI 协作中的意图控制、验证结果与可复现步骤。排序分为相对分，不是概率，也不是因果证明；缺证据时系统保留“来源未定”。</p>
+
+  <div class="cv-date">2026 年 12 月</div>
+  <div class="pf">第 1 页 / 共 29 页</div>
+</section>
+
+<!-- ============================ 第 2 页：目录 ============================ -->
+<section class="sheet">
+  <h1 class="toc-title">目录</h1>
+  <!-- TODO: 最终分页后校准目录页码 -->
+  <div class="toc">
+    <div class="row l1"><span class="t">一、问题与产品定位</span><i class="dots"></i><span class="pg">3</span></div>
+    <div class="row l2"><span class="t">1.1　场景、现有做法与代价</span><i class="dots"></i><span class="pg">3</span></div>
+    <div class="row l2"><span class="t">1.2　产品边界：做什么，不做什么</span><i class="dots"></i><span class="pg">4</span></div>
+    <div class="row l2"><span class="t">1.3　与现有做法的区别</span><i class="dots"></i><span class="pg">5</span></div>
+
+    <div class="row l1"><span class="t">二、系统架构与工程约束</span><i class="dots"></i><span class="pg">6</span></div>
+    <div class="row l2"><span class="t">2.1　总体架构与数据流</span><i class="dots"></i><span class="pg">6</span></div>
+    <div class="row l2"><span class="t">2.2　技术选型与代价</span><i class="dots"></i><span class="pg">6</span></div>
+    <div class="row l2"><span class="t">2.3　AI 生成代码的工程约束</span><i class="dots"></i><span class="pg">7</span></div>
+
+    <div class="row l1"><span class="t">三、意图控制：我如何驾驭 AI</span><i class="dots"></i><span class="pg">9</span></div>
+    <div class="row l2"><span class="t">3.1　四步方法与验收口径</span><i class="dots"></i><span class="pg">9</span></div>
+    <div class="row l2"><span class="t">3.2　案例 01：S1 基线分断面判定</span><i class="dots"></i><span class="pg">10</span></div>
+    <div class="row l2"><span class="t">3.3　案例 02：S2 传播经过判定</span><i class="dots"></i><span class="pg">11</span></div>
+    <div class="row l2"><span class="t">3.4　案例 03：S3/S5 缺证据归因</span><i class="dots"></i><span class="pg">12</span></div>
+    <div class="row l2"><span class="t">3.5　阶段边界与交接</span><i class="dots"></i><span class="pg">13</span></div>
+
+    <div class="row l1"><span class="t">四、可复现性论证</span><i class="dots"></i><span class="pg">15</span></div>
+    <div class="row l2"><span class="t">4.1　最小可跑路径</span><i class="dots"></i><span class="pg">15</span></div>
+    <div class="row l2"><span class="t">4.2　实测记录：时间、失败与修复</span><i class="dots"></i><span class="pg">15</span></div>
+    <div class="row l2"><span class="t">4.3　确定性：哪些必须一致，哪些允许变</span><i class="dots"></i><span class="pg">18</span></div>
+    <div class="row l2"><span class="t">4.4　资源清单与缺失时的行为</span><i class="dots"></i><span class="pg">19</span></div>
+    <div class="row l2"><span class="t">4.5　复现失败排查</span><i class="dots"></i><span class="pg">20</span></div>
+
+    <div class="row l1"><span class="t">五、验证与效果</span><i class="dots"></i><span class="pg">21</span></div>
+    <div class="row l2"><span class="t">5.1　六个固定场景与一个对照</span><i class="dots"></i><span class="pg">21</span></div>
+    <div class="row l2"><span class="t">5.2　性能与资源</span><i class="dots"></i><span class="pg">22</span></div>
+    <div class="row l2"><span class="t">5.3　异常与降级</span><i class="dots"></i><span class="pg">22</span></div>
+    <div class="row l2"><span class="t">5.4　可解释重排序的边界</span><i class="dots"></i><span class="pg">23</span></div>
+
+    <div class="row l1"><span class="t">六、演进链路</span><i class="dots"></i><span class="pg">25</span></div>
+    <div class="row l2"><span class="t">6.1　版本与关键提交</span><i class="dots"></i><span class="pg">25</span></div>
+    <div class="row l2"><span class="t">6.2　提交节奏</span><i class="dots"></i><span class="pg">25</span></div>
+    <div class="row l2"><span class="t">6.3　三个转折点</span><i class="dots"></i><span class="pg">26</span></div>
+
+    <div class="row l1"><span class="t">七、已知限制与边界</span><i class="dots"></i><span class="pg">27</span></div>
+
+    <div class="row l1"><span class="t">附录 A　AI 对话摘录</span><i class="dots"></i><span class="pg">28</span></div>
+  </div>
+  <div class="pf">第 2 页 / 共 29 页</div>
+</section>
+
+<!-- ============================ 第 3 页 ============================ -->
+<section class="sheet">
+  <h1 class="ch">一、问题与产品定位</h1>
+  <p class="lead">摘要。园区水系由多个断面串联，值班人员看到下游浊度越界时，往往说不清“先查哪一段”。TideWatch Trace 用分断面历史基线、拓扑传播时序与本地记录，给出候选来源、排除依据、证据缺口和下一步核查建议；缺证据时保留“来源未定”。系统不预测扩散，不输出因果概率，也不自动控制设备。全部数据为教学模拟。最终版本为 v1.0-final（9428ab1），37 次提交，156 项测试通过；六个固定场景加一个自建对照。本文重点说明三件事：我如何约束 AI、结果如何验证、别人如何复现。</p>
+
+  <h2>1.1　场景、现有做法与代价</h2>
+  <p>场景是园区或校园水系的三个串联断面：上游 A、中游 B、下游 C。每个断面上报浊度、水位、流量等指标。某天 C 断面浊度从 24 NTU 升到 25 NTU，超过固定阈值，值班人员需要判断：这是 C 附近排口或施工造成的本地异常，还是 A/B 上游来水沿河道传播下来的结果。两种判断对应完全不同的处置动作：前者查排口和施工记录，后者要沿上游逐段核查。</p>
+  <p>现有做法通常有三步：看实时监测台、翻本地施工记录、打电话逐段确认。固定阈值只能回答“越界了”，不能回答“为什么”“先查哪里”。旧实时事件链还会按最新时刻丢弃迟到数据，导致事后复盘时缺少关键样本。更麻烦的是，传播经过容易被当成第二个独立来源：B 的水质变化本来是 A 传下来的，却被误认为 B 也在排污。</p>
+  <p>这些缺口带来的代价是具体的：候选不清，排查顺序靠经验；证据不足时仍被迫给一个“最像”的答案；结论无法回查，换班后说不清依据；迟到样本被丢掉，事后无法解释当时的判断。TideWatch Trace 的定位不是“更聪明的预测模型”，而是把上述判断过程结构化、可回查、可复核的排查辅助工具。处理链如图 1-1 所示。</p>
+
+  <figure>
+    <div class="flow">
+      <div class="node"><div class="t">固定数据快照</div><div class="s">场景 / JSONL / 记录</div></div>
+      <div class="node"><div class="t">分断面基线</div><div class="s">中位数 / IQR</div></div>
+      <div class="node"><div class="t">拓扑候选</div><div class="s">上游逆向枚举</div></div>
+      <div class="node"><div class="t">硬约束与排序分量</div><div class="s">时间 / 幅度 / 本地证据</div></div>
+      <div class="node"><div class="t">状态判定</div><div class="s">单源 / 多源 / 未定</div></div>
+      <div class="node"><div class="t">工作台</div><div class="s">证据链 / 版本</div></div>
+    </div>
+    <p class="fig-note">输入固定、规则固定、模型固定；每个结论可回到对应版本和证据。</p>
+    <figcaption>图 1-1　从数据快照到排查建议的处理链。系统输出候选、依据、缺口和建议，不输出“已证明来源”。</figcaption>
+  </figure>
+  <div class="pf">第 3 页 / 共 29 页</div>
+</section>
+
+<!-- ============================ 第 4 页 ============================ -->
+<section class="sheet">
+  <figure class="ph">
+    <img src="assets/doc/fig-1-2.png" style="width:96%" alt="工作台首屏：左侧演示场景列表，右侧为总览数据健康与活动异常结论">
+    <figcaption>图 1-2　工作台首屏（2026-12-22，最终版本）。左侧选择场景，右侧显示数据健康、归因结论、候选与证据；页面顶部固定标注 SIMULATED。</figcaption>
+  </figure>
+
+  <p>工作台首屏如图 1-2 所示：左侧是六个固定场景与 D1，右侧同一屏内给出数据健康、结论、候选和证据，不需要在多个页面之间跳转。</p>
+
+  <h2>1.2　产品边界：做什么，不做什么</h2>
+  <p>边界不是装饰，而是这个项目最重要的设计决定。水系异常溯源很容易滑向“预测污染扩散”或“给出因果概率”，但教学模拟数据、缺少水动力参数和真实采样，都不足以支持这种承诺。把不做什么写清楚，才能让“做了什么”可信。</p>
+
+  <table>
+    <caption>表 1-1　产品边界：做什么，不做什么</caption>
+    <colgroup><col style="width:14mm"><col style="width:96mm"><col style="width:64mm"></colgroup>
+    <thead><tr><th class="c">类别</th><th>具体内容</th><th>为什么这样定</th></tr></thead>
+    <tbody>
+      <tr><td class="c">做</td><td>按断面和指标独立计算中位数、Q1/Q3、IQR；零 IQR 使用配置的最小噪声并记录 fallback。</td><td>不同断面、不同指标的波动尺度不同，不能用一个全局阈值代替。</td></tr>
+      <tr><td class="c">做</td><td>沿拓扑逆向生成候选，结合事件时间窗口、真实基线变化和本地记录排序；传播经过保留展示，但不计为独立来源。</td><td>“水从上游来”与“本地也在排”是两类证据，不能混成一个来源列表。</td></tr>
+      <tr><td class="c">做</td><td>缺测、过期、证据不足时返回 UNRESOLVED，同时给出证据缺口和下一步核查建议。</td><td>不知道就说不知道，比强行唯一归因更有用于值班处置。</td></tr>
+      <tr><td class="c">做</td><td>保存样本、异常、归因版本和 Run Trace；迟到样本追加版本，旧结论可回查。</td><td>复盘要能回答“当时看到了什么、为什么这么判”。</td></tr>
+      <tr><td class="c">不做</td><td>不预测污染扩散范围、不输出因果概率、不自动控制闸门或设备。</td><td>数据是模拟的，缺少水动力与实时校准；越界承诺会误导处置。</td></tr>
+    </tbody>
+  </table>
+  <div class="pf">第 4 页 / 共 29 页</div>
+</section>
+
+<!-- ============================ 第 5 页 ============================ -->
+<section class="sheet">
+  <table>
+    <colgroup><col style="width:14mm"><col style="width:96mm"><col style="width:64mm"></colgroup>
+    <thead><tr><th class="c">类别</th><th>具体内容</th><th>为什么这样定</th></tr></thead>
+    <tbody>
+      <tr><td class="c">不做</td><td>不声称真实水体准确率；不把模型 sigmoid 分数解释为置信度。</td><td>训练与评估均为程序化合成数据，模型分数未校准。</td></tr>
+      <tr><td class="c">不做</td><td>不依赖大模型在运行时生成结论；不把自然语言解释当作证据。</td><td>结论必须结构化、可回查、可测试；运行时保持离线确定性。</td></tr>
+    </tbody>
+  </table>
+
+  <h2>1.3　与现有做法的区别</h2>
+
+  <table>
+    <caption>表 1-2　与现有做法的区别</caption>
+    <colgroup><col style="width:30mm"><col style="width:66mm"><col style="width:78mm"></colgroup>
+    <thead><tr><th>做法</th><th>常见问题</th><th>TideWatch Trace 的处理</th></tr></thead>
+    <tbody>
+      <tr><td>固定阈值告警</td><td>只回答“越界”，不解释来源；所有断面同一阈值。</td><td>分断面基线 + 候选来源 + 排除依据；阈值只负责触发，不负责归因。</td></tr>
+      <tr><td>纯规则排序</td><td>传播经过可能被当作独立来源；缺证据时仍给出第一名。</td><td>硬约束区分 independent_source 与 propagation_path；缺证据保留未定。</td></tr>
+      <tr><td>纯模型打分</td><td>可能恢复已排除项；分数难解释；换模型后结论漂移。</td><td>模型只对规则保留的同池候选重排，不改状态、结论、证据等级和排除依据。</td></tr>
+      <tr><td>通用大模型问答</td><td>文字流畅但不可回查；容易把“可能”写成“就是”。</td><td>结构化输出、版本链、证据缺口；运行时不调用大模型。</td></tr>
+    </tbody>
+  </table>
+
+  <p>一句话概括差异：别人给一个答案，这个系统给“答案 + 依据 + 缺口 + 下一步”，并且在证据不够时允许没有答案。</p>
+  <div class="pf">第 5 页 / 共 29 页</div>
+</section>
+
+<!-- ============================ 第 6 页 ============================ -->
+<section class="sheet">
+  <h1 class="ch">二、系统架构与工程约束</h1>
+  <h2>2.1　总体架构与数据流</h2>
+  <p>系统分成四层：数据层、计算层、接口层和展示层。数据层保存固定场景、生成数据和 SQLite 运行库；计算层完成基线、归因、重排序和运行编排；接口层用 FastAPI 暴露查询、运行、补数和证据链接口；展示层是无构建工具的静态工作台。旧监测台保留在仓库中，但不在 Trace 主链上，启动 Trace 不需要 MQTT 或旧事件服务。总体架构如图 2-1 所示。</p>
+
+  <figure>
+    <div class="arch">
+      <div class="layer">
+        <div class="lh">数据层</div>
+        <div class="lc"><span>固定场景 6 + D1</span><span>生成候选 JSONL</span><span>SQLite：样本 / 版本 / Run</span><span>固定 seed，可重建</span></div>
+      </div>
+      <div class="layer">
+        <div class="lh">计算层（AI 初稿 + 人工审查）</div>
+        <div class="lc"><span>baseline.py：分断面中位数 / IQR</span><span>attribution.py：候选 / 排除 / 状态</span><span>reranker.py：同池可解释重排</span><span>trace_runner.py / store.py：编排与版本</span></div>
+      </div>
+      <div class="layer">
+        <div class="lh">接口层</div>
+        <div class="lc"><span>FastAPI</span><span>查询 / 运行</span><span>补数 / 证据链</span><span>重排序 sidecar</span></div>
+      </div>
+      <div class="layer">
+        <div class="lh">展示层</div>
+        <div class="lc"><span>静态工作台</span><span>候选 / 排除</span><span>版本 / 补数</span><span>数据健康</span></div>
+      </div>
+      <div class="band">
+        <div class="bh">人工定义并验收的契约</div>
+        <div class="bc">场景 schema、status / role 枚举　·　证据等级、失败与降级行为　·　测试断言、提交与证据归档</div>
+      </div>
+      <div class="band">
+        <div class="bh">验证入口</div>
+        <div class="bc">pytest：156 项　·　CLI：S1–S5 / D1　·　工作台：真实接口错误原样显示</div>
+      </div>
+    </div>
+    <p class="fig-note">实线：人工定义的边界与验收；虚线：AI 生成初稿、经人工审查的模块。模型只在计算层内部重排，不改业务状态。</p>
+    <figcaption>图 2-1　系统架构。数据与契约是人工定义的边界；AI 参与初稿实现，但不拥有结论定义权。</figcaption>
+  </figure>
+
+  <h2>2.2　技术选型与代价</h2>
+  <table>
+    <caption>表 2-1　技术选型与代价</caption>
+    <colgroup><col style="width:34mm"><col style="width:70mm"><col style="width:70mm"></colgroup>
+    <thead><tr><th>选择</th><th>理由</th><th>代价 / 边界</th></tr></thead>
+    <tbody>
+      <tr><td>Python 3.14 + 标准库优先</td><td>基线、IQR、排序、逻辑回归都能用标准库实现；依赖少，离线可跑。</td><td>没有锁版本；不同 Python 版本的安装耗时和少量行为可能不同。本文实测环境为 3.14.7。</td></tr>
+      <tr><td>FastAPI + uvicorn</td><td>接口少、类型清晰；测试可用 TestClient；静态页面直接挂载。</td><td>引入 Web 依赖；生产级鉴权、限流、并发不在本项目范围。</td></tr>
+      <tr><td>SQLite 单文件</td><td>零部署，版本表结构简单；样本、归因版本、Run Trace 可以放在一个文件里。</td><td>单进程写入；不适合多用户高并发。当前定位是本机教学工作台。</td></tr>
+      <tr><td>静态 HTML / JS / CSS</td><td>无构建工具，打开即用；答辩现场不需要 npm。</td><td>手写 DOM，缺少框架的组件化；页面复杂度受控。</td></tr>
+      <tr><td>纯 Python 逻辑回归</td><td>模型文件小于 50KB，可版本控制；系数、均值、标准差可逐项解释。</td><td>模型容量有限；只适合六维特征的同池重排，不承担业务判断。</td></tr>
+      <tr><td>运行时不调用大模型</td><td>离线、确定性、可测试；解释文字由模板生成。</td><td>解释措辞不如大模型灵活；复杂问答不在范围内。</td></tr>
+    </tbody>
+  </table>
+  <div class="pf">第 6 页 / 共 29 页</div>
+</section>
+
+<!-- ============================ 第 7 页 ============================ -->
+<section class="sheet">
+  <p>这些选择共同服务于一个目标：让评委或同事在一台普通 Mac 上，用不到一分钟把系统跑起来，并且看到可核对的输出。没有为了“看起来更工程化”引入数据库服务、消息队列或前端框架。</p>
+
+  <h2>2.3　AI 生成代码的工程约束</h2>
+  <p>AI 参与了大量初稿代码，但结论定义、状态枚举、证据等级和验收断言由我确定。约束不是写在提示词里就算数，而是落到代码、测试和审查动作上。表 2-2 列出主要约束及其可核对位置；状态判定片段如图 2-2 所示。</p>
+
+  <table>
+    <caption>表 2-2　AI 生成代码的工程约束与审查位置</caption>
+    <colgroup><col style="width:24mm"><col style="width:64mm"><col style="width:44mm"><col style="width:42mm"></colgroup>
+    <thead><tr><th>约束</th><th>实现方式</th><th>位置</th><th>人工审查动作</th></tr></thead>
+    <tbody>
+      <tr><td>固定场景输入</td><td>只允许加载固定场景；seed 与场景定义不一致时拒绝运行。</td><td><code>backend/api.py:173-175</code></td><td>核对请求体、场景 ID 和 seed。</td></tr>
+      <tr><td>角色与状态硬约束</td><td>只有 independent_source 且 retained 的候选进入排序池；传播经过不算独立来源。</td><td><code>backend/attribution.py:52, 57, 240</code></td><td>逐条检查 S2 的 B 是否为 propagation_path。</td></tr>
+      <tr><td>缺证据不猜</td><td>缺测或过期进入 UNRESOLVED，并生成缺口与核查建议。</td><td><code>backend/attribution.py:325-341</code></td><td>核对 S5 输出，确认没有强行给出唯一来源。</td></tr>
+      <tr><td>模型只重排</td><td>只取同池保留独立候选；不恢复排除项，不改 status / conclusion / 证据等级。</td><td><code>backend/reranker.py:173-174, 201-207</code></td><td>对照规则顺序与模型顺序，检查约束布尔值。</td></tr>
+      <tr><td>版本不覆盖</td><td>样本、归因按版本追加；旧值、旧结论保留。</td><td><code>backend/store.py:81-82, 104</code></td><td>补数后回查版本 1 与版本 2。</td></tr>
+      <tr><td>确定性排序</td><td>同分按 source_id 升序；模型参数带格式版本与特征顺序校验。</td><td><code>backend/reranker.py:150-151, 193</code></td><td>重复运行，核对顺序与数值。</td></tr>
+      <tr><td>失败不隐藏</td><td>模型缺失返回 503 中文错误；工作台显示真实接口错误。</td><td><code>backend/api.py:52, 163</code></td><td>手工移走模型文件，观察降级行为。</td></tr>
+    </tbody>
+  </table>
+  <div class="pf">第 7 页 / 共 29 页</div>
+</section>
+
+<!-- ============================ 第 8 页 ============================ -->
+<section class="sheet">
+  <figure>
+    <pre><code>324     checks = []
+325     if missing:
+326         state = 'UNRESOLVED'
+327         conclusion = '来源未定｜关键上游 ' + '、'.join(missing) + ' 证据缺失'
+328         gaps.extend(f'{reach} 缺测或观测过期，未排除（缺证据）。' for reach in missing)
+329         checks.extend({'priority': i + 1, 'reach_id': reach, 'action': '优先恢复数据链并核对缺失时段观测。'}
+330                       for i, reach in enumerate(missing))
+331     elif complete:
+332         state = 'SUPPORTED_LOCAL' if local_complete else 'SUPPORTED_SINGLE'
+333         strength = sources[0]['evidence_strength']
+334         conclusion = (f"证据支持本地来源{sources[0]['source_id']}（{strength}证据；施工记录仍待核实，非因果证明）"
+335                       if local_complete else f"证据支持单源{sources[0]['source_id']}（{strength}证据；非因果证明）
+336     elif len(sources) &gt;= 2 and any(c['local_evidence'] for c in sources if c['source_type'] == 'local'):
+337         state = 'MULTI_CANDIDATE'
+338         conclusion = '多源候选，来源未定；按相对证据排序保留 ' + '、'.join(c['source_id'] for c in sources)
+339     else:
+340         state = 'UNRESOLVED'
+341         conclusion = '当前证据不足以给出单源结论'</code></pre>
+    <figcaption>图 2-2　状态判定片段（backend/attribution.py，第 324–341 行）。其中两项判断决定“缺证据不猜”和“多源候选”，是人工审查的重点。</figcaption>
+  </figure>
+
+  <p>这张代码片段说明一个关键点：“不猜”不是文案，而是分支顺序。缺测优先于“完整”，完整优先于多源，多源优先于默认未定。AI 可以写这段分支，但分支的含义、优先级和测试断言由我定义；否则很容易退化成“总能给出一个第一名”。</p>
+  <div class="pf">第 8 页 / 共 29 页</div>
+</section>
+
+<!-- ============================ 第 9 页 ============================ -->
+<section class="sheet">
+  <h1 class="ch">三、意图控制：我如何驾驭 AI</h1>
+  <h2>3.1　四步方法与验收口径</h2>
+  <p>我和 AI 的协作不是“给一句话，等一个结果”，而是四步循环：先把验收条件写出来，再给足上下文，然后审查结果而不是只看“测试通过”，最后用可复现的差异纠偏。三个阶段（S1、S2、S3/S5）各自只做一件事，避免一次改动跨太多模块。</p>
+
+  <table>
+    <caption>表 3-1　四步协作方法与验收证据</caption>
+    <colgroup><col style="width:22mm"><col style="width:56mm"><col style="width:50mm"><col style="width:46mm"></colgroup>
+    <thead><tr><th>环节</th><th>我的动作</th><th>AI 的动作</th><th>验收证据</th></tr></thead>
+    <tbody>
+      <tr><td>需求拆解</td><td>先写输入、输出、边界和禁止事项；明确本阶段只做什么。</td><td>复述任务，提出实现步骤和文件清单。</td><td>阶段指令、场景 JSON、验收条件。</td></tr>
+      <tr><td>上下文供给</td><td>给固定场景、数据结构、README、已有测试和失败现象。</td><td>读取仓库，按现有结构实现，不另起一套。</td><td>原始对话、提交 diff。</td></tr>
+      <tr><td>结果审查</td><td>核对状态、数值、角色、证据等级、UI 错误，不只看 pytest。</td><td>给出命令输出、文件路径、测试结果。</td><td>CLI 输出、测试日志、工作台截图。</td></tr>
+      <tr><td>纠偏</td><td>用“输入 / 期望 / 实际 / 复现命令”指出问题；要求 diff 和复核。</td><td>修改并给出改前改后差异。</td><td>纠偏指令、补丁、复测结果。</td></tr>
+    </tbody>
+  </table>
+
+  <p>这套方法的核心是把“我觉得不对”变成可验证的差异。例如不说“结果好像不对”，而是说“S2 的 B 现在出现在独立来源里，但它的时间窗是 A→B 传播，期望 role=propagation_path，实际是 independent_source，请给出该字段的来源和修改后的输出”。AI 能理解具体差异，我也能复核修改是否真的发生。</p>
+  <div class="pf">第 9 页 / 共 29 页</div>
+</section>
+
+<!-- ============================ 第 10 页 ============================ -->
+<section class="sheet">
+  <figure class="ph">
+    <img src="assets/doc/fig-3-1.png" style="width:32%" alt="案例 01 的原始要求对话截图">
+    <figcaption>图 3-1　案例 01 的原始要求（真实界面截图）。红框是“不得伪造截图、对话或测试记录”的约束。</figcaption>
+  </figure>
+
+  <h2>3.2　案例 01：S1 基线分断面判定</h2>
+  <p class="meta">2026-11-02 13:47 提交 4c8a9e7</p>
+  <p>原始要求如图 3-1 所示。</p>
+  <p>① 我的要求。“本次只完成第一阶段：M0 基线记录、分断面中位数与 IQR 基线、S1 自动化测试；不得伪造截图、对话或测试记录；不修改 Git 历史。”我把范围压到一个阶段，并提前写了禁止事项，避免 AI 为了“看起来完整”去补不存在的功能。</p>
+  <p>② AI 第一次的方案。AI 先阅读 README 和现有代码，建立了按 (reach_id, metric) 分组的基线，S1 的六组统计能跑通。随后做 Web 受控验证时，它报告“三张卡片都在变化”。这是一个失败现象，不是通过。</p>
+  <p>③ 我发现的问题。输入：未暂停后台随机模拟器；期望：只有 reach-b 的卡片变化；实际：a/b/c 三张卡片都在变化。原因不是页面串线，而是模拟器在验证期间持续发消息，污染了对比。关键点是：AI 没有把这次失败写成“重跑通过”，而是保留了失败现象。</p>
+  <p>④ 我的纠偏。要求“测量期间短暂暂停模拟器，发送受控消息后立即恢复”，并把首次失败、暂停原因、复测条件和最终结果写进 M0；明确“不用重跑通过覆盖失败现象”。这一步不是改代码，而是改验证方法。</p>
+  <p>⑤ 验证结果。Trace 9 项测试通过；旧规则 4/4 通过；S1 输出 status=无活动异常，六个当前值都在自身历史 Q1–Q3 内；提交 4c8a9e7。失败与复测记录保留在阶段文档中，没有删除。</p>
+
+  <table>
+    <caption>表 3-2　案例 01：验证条件修改前后</caption>
+    <colgroup><col style="width:24mm"><col style="width:70mm"><col style="width:80mm"></colgroup>
+    <thead><tr><th>环节</th><th>修改前</th><th>修改后</th></tr></thead>
+    <tbody>
+      <tr><td>验证条件</td><td>后台模拟器持续发消息，三张卡片同时变化，无法判断是否串线。</td><td>测量期间暂停模拟器，发一条 reach-b 受控消息，等待排空后对比快照，再恢复模拟器。</td></tr>
+      <tr><td>失败记录</td><td>容易写成“重跑后通过”，把首次失败覆盖掉。</td><td>保留首次失败、暂停原因、复测条件、最终结果；明确不覆盖失败现象。</td></tr>
+      <tr><td>验收口径</td><td>只看最终页面是否正常。</td><td>同时核对 Trace 测试、旧规则、S1 六组统计和 Web 隔离结果。</td></tr>
+    </tbody>
+  </table>
+
+  <p class="note">这段纠偏没有改业务代码，改的是验证方法。它说明“测试通过”不等于“验证有效”：如果环境里还有另一个写入源，页面正常也可能只是碰巧。</p>
+  <div class="pf">第 10 页 / 共 29 页</div>
+</section>
+
+<!-- ============================ 第 11 页 ============================ -->
+<section class="sheet">
+  <figure class="ph">
+    <img src="assets/doc/fig-3-2.png" style="width:21%" alt="S2 工作台结果：活动异常结论、归因看板与证据链">
+    <figcaption>图 3-2　案例 02 的实际结果（真实界面截图）。结论区显示“证据支持单源 reach-a”，B 为传播经过。</figcaption>
+  </figure>
+
+  <h2>3.3　案例 02：S2 传播经过判定</h2>
+  <p class="meta">2026-11-02 14:07 提交 796c925</p>
+  <p>最终结果如图 3-2 所示。</p>
+  <p>① 我的要求。“本次只完成第二阶段：S2；保留已经通过的 S1；传播经过不得算作独立来源；每个候选给出输入、期望、实际；新增测试覆盖时间窗和反向情况。”我把最容易出错的地方提前写成验收条件。</p>
+  <p>② AI 第一次的方案。AI 设计了候选、时间窗、排序分量和 S2 场景，初版配置了 A→C 与 B→C 的传播窗口。设计核对时我发现，A→B 窗口缺失：如果 B 的上升是 A 传下来的，没有 A→B 窗口就无法把 B 判为传播经过，B 会留在候选排序里，传播链也不完整。这是设计缺口，不是运行结果错误；我没有把它写成“AI 跑错了”。</p>
+  <p>③ 我发现的问题。输入：S2 固定场景；期望：B 的 role=propagation_path、ranking_score=0，不参与独立来源排序；实际：初版缺 A→B 窗口，B 的 +28 无法被解释为传播，候选池会把 B 当成可比较来源。数值关系是 74 &gt; 28 &gt; 1：A 的绝对变化最大，B 次之，C 只有 +1。</p>
+  <p>④ 我的纠偏。要求补 A→B 的 5–20 分钟传播窗口；把 B 明确设为传播经过，排序分为 0；增加“时间窗反序、缺窗口、B 不应进入独立来源”的反向测试；要求 CLI 输出逐项列出 role、status、ranking_score。</p>
+  <p>⑤ 验证结果。Trace 23 项测试通过；S2 输出 SUPPORTED_SINGLE，唯一独立来源为 reach-a（规则分 75），B 为 propagation_path，C 的本地候选因本地证据被排除；提交 796c925。这张图的结论区就是最终的“单源 A”结论。</p>
+
+  <table>
+    <caption>表 3-3　案例 02：传播窗口与角色修改前后</caption>
+    <colgroup><col style="width:24mm"><col style="width:70mm"><col style="width:80mm"></colgroup>
+    <thead><tr><th>环节</th><th>修改前</th><th>修改后</th></tr></thead>
+    <tbody>
+      <tr><td>传播窗口</td><td>只有 A→C、B→C，没有 A→B。</td><td>增加 A→B 的 5–20 分钟窗口；时间反序或超出窗口时不判传播。</td></tr>
+      <tr><td>角色定义</td><td>B 的变化可能留在独立来源候选池里。</td><td>B 固定为 propagation_path，ranking_score=0，只展示不排序。</td></tr>
+      <tr><td>测试覆盖</td><td>只验证“A 是第一名”。</td><td>增加反向测试：窗口反序、缺窗口、B 不应进入独立来源、C 本地证据被排除。</td></tr>
+    </tbody>
+  </table>
+
+  <p class="note">这里的“第一次不对”是设计核对时发现的缺口，不是运行结果错误。我没有把它写成“AI 把单源误判成多源”；事实是初版配置缺了一段窗口，导致传播链无法闭合。</p>
+  <div class="pf">第 11 页 / 共 29 页</div>
+</section>
+
+<!-- ============================ 第 12 页 ============================ -->
+<section class="sheet">
+  <figure class="ph">
+    <img src="assets/doc/fig-3-3.png" style="width:30%" alt="案例 03 的纠偏起点对话截图">
+    <figcaption>图 3-3　案例 03 的纠偏起点（真实界面截图）。红框为“完成说明与正式仓库不一致”。</figcaption>
+  </figure>
+
+  <h2>3.4　案例 03：S3/S5 缺证据归因</h2>
+  <p class="meta">2026-11-03 16:17–16:30 提交 c39251b</p>
+  <p>纠偏起点如图 3-3 所示；CLI 输出如图 3-4 所示。</p>
+  <p>① 我的要求。完成 S3 多候选与 S5 缺证据归因；不得把隔离副本当成正式仓库；固定数值要逐项复核；不修改 Git 历史。</p>
+  <p>② AI 第一次的方案。AI 给出了一份“已完成并验证”的完成说明，声称改动已保存在正式仓库。我核对后发现：它实际运行在隔离副本中，正式仓库没有对应改动。完成说明与仓库状态不一致，不能作为验收结果。</p>
+  <p>③ 我发现的问题。输入：要求 AI 执行 pwd、git status、git diff 并给出文件路径；期望：正式仓库存在改动且能复现；实际：正式仓库没有改动，改动只存在于隔离副本。问题不是“代码写错了”，而是证据链断了：我看不到改动发生在哪个文件系统。</p>
+  <p>④ 我的纠偏。要求先确认工作目录和仓库状态，再把 S3/S5 的全部改动导出为 unified diff；在正式仓库应用补丁；逐项复核固定数值和缺测状态；保留隔离副本的失败记录，不把完成说明改写为“一次成功”。</p>
+  <p>⑤ 验证结果。正式仓库应用补丁后，Trace 41 项测试通过；S3 输出 MULTI_CANDIDATE，保留 reach-c:local 与 reach-a 两个候选；S5 因 A 缺测输出 UNRESOLVED，并给出缺证据与核查建议；提交 c39251b。这一步之后，我才把“完成”当作可验收的完成。</p>
+
+  <table>
+    <caption>表 3-4　案例 03：隔离副本与正式仓库的核对项</caption>
+    <colgroup><col style="width:26mm"><col style="width:62mm"><col style="width:86mm"></colgroup>
+    <thead><tr><th>检查项</th><th>期望</th><th>实际与处理</th></tr></thead>
+    <tbody>
+      <tr><td><code>pwd</code></td><td>输出正式仓库路径。</td><td>首次输出隔离副本路径；确认后改为正式仓库执行。</td></tr>
+      <tr><td><code>git status</code></td><td>能看到 S3/S5 相关改动。</td><td>正式仓库首次无改动；从隔离副本导出 unified diff 后应用。</td></tr>
+      <tr><td><code>git diff</code></td><td>补丁内容与完成说明一致。</td><td>逐文件核对场景、归因、测试；保留补丁原文哈希。</td></tr>
+      <tr><td>S3 输出</td><td>MULTI_CANDIDATE，保留 A 与 C 本地。</td><td>一致；没有强行唯一归因。</td></tr>
+      <tr><td>S5 输出</td><td>UNRESOLVED，指出 A 缺测。</td><td>一致；给出缺口与“优先恢复数据链”的建议。</td></tr>
+      <tr><td>测试</td><td>41 项通过。</td><td>实际 41 passed；提交 c39251b。</td></tr>
+    </tbody>
+  </table>
+  <div class="pf">第 12 页 / 共 29 页</div>
+</section>
+
+<!-- ============================ 第 13 页 ============================ -->
+<section class="sheet">
+  <figure class="ph">
+    <img src="assets/doc/fig-3-4.png" alt="案例 03 的 CLI 验证输出">
+    <figcaption>图 3-4　案例 03 的 CLI 验证输出（真实界面截图）。红框覆盖 MULTI_CANDIDATE 与 UNRESOLVED 两个状态：一个保留多候选，一个明确未定。</figcaption>
+  </figure>
+
+  <h3>三个案例放在一起看</h3>
+
+  <table>
+    <caption>表 3-5　三个案例的对比</caption>
+    <colgroup><col style="width:12mm"><col style="width:50mm"><col style="width:40mm"><col style="width:38mm"><col style="width:34mm"></colgroup>
+    <thead><tr><th class="c">案例</th><th>AI 第一次</th><th>我的判断</th><th>纠偏动作</th><th>结果</th></tr></thead>
+    <tbody>
+      <tr><td class="c">01</td><td>S1 基线能跑，但 Web 隔离验证被模拟器污染。</td><td>失败现象不能写成通过。</td><td>暂停/恢复模拟器，保留失败记录。</td><td>9 passed；S1 无活动异常。</td></tr>
+      <tr><td class="c">02</td><td>S2 初版缺 A→B 传播窗口。</td><td>设计缺口，未进入结果。</td><td>补窗口、改角色、加反向测试。</td><td>23 passed；单源 A。</td></tr>
+      <tr><td class="c">03</td><td>S3/S5 完成说明与正式仓库不一致。</td><td>证据链断裂，不能验收。</td><td>导出补丁回正式仓库，逐项复核。</td><td>41 passed；多候选与未定。</td></tr>
+    </tbody>
+  </table>
+
+  <p>三个案例的共同点：我不是让 AI “再努力一点”，而是把验收条件变成它能执行、我能复核的动作。失败、设计缺口和环境错位都被保留下来；没有为了故事好看而编造一次“AI 一开始就做对”。</p>
+
+  <h2>3.5　阶段边界与交接</h2>
+  <p>三个阶段不是“功能越多越好”，而是每次只增加一种判断能力。每阶段结束时，必须留下可运行的 CLI 输出、测试数字和一条真实提交；下一阶段只能在前一阶段通过后开始。这样做的好处是：出错时能定位到具体阶段，而不是在一大堆改动里猜。</p>
+  <div class="pf">第 13 页 / 共 29 页</div>
+</section>
+
+<!-- ============================ 第 14 页 ============================ -->
+<section class="sheet">
+  <table>
+    <caption>表 3-6　三个阶段的能力边界与交接证据</caption>
+    <colgroup><col style="width:18mm"><col style="width:52mm"><col style="width:52mm"><col style="width:52mm"></colgroup>
+    <thead><tr><th>阶段</th><th>只做什么</th><th>明确不做</th><th>交接证据</th></tr></thead>
+    <tbody>
+      <tr><td>S1</td><td>分断面中位数 / IQR、S1 固定场景、离线基线 CLI。</td><td>不做候选生成、不做 API、不做前端；不把“S1 正常”写死。</td><td>9 passed；S1 六组统计；提交 4c8a9e7。</td></tr>
+      <tr><td>S2</td><td>候选、传播窗口、单源归因、证据强度。</td><td>不做多候选合并、不做本地来源、不做持久化。</td><td>23 passed；S2 CLI；提交 796c925。</td></tr>
+      <tr><td>S3/S5</td><td>多候选、缺证据、缺测/过期、人工记录证据等级。</td><td>不做扩散预测、不做因果概率、不自动控制设备。</td><td>41 passed；S3/S5 CLI；提交 c39251b。</td></tr>
+    </tbody>
+  </table>
+
+  <p>交接时我只认三样东西：命令输出、测试数字、仓库里的提交。AI 的完成说明可以作为线索，但不能单独作为验收。这也是案例 03 的教训：完成说明写得再完整，如果改动不在正式仓库里，就不算完成。</p>
+  <div class="pf">第 14 页 / 共 29 页</div>
+</section>
+
+<!-- ============================ 第 15 页 ============================ -->
+<section class="sheet">
+  <h1 class="ch">四、可复现性论证</h1>
+  <h2>4.1　最小可跑路径</h2>
+  <p>复现不需要 MQTT、旧事件服务或外部数据库，也不需要 .env。从仓库根目录执行以下命令；安装依赖需要网络，运行与测试不需要网络。完整步骤和常见问题见 docs/reproduce.md，这里只保留主干。</p>
+
+  <table>
+    <caption>表 4-1　最小可跑路径</caption>
+    <colgroup><col style="width:12mm"><col style="width:84mm"><col style="width:78mm"></colgroup>
+    <thead><tr><th class="c">步骤</th><th>命令</th><th>预期</th></tr></thead>
+    <tbody>
+      <tr><td class="c">1</td><td><code>python3 -m venv .venv &amp;&amp; source .venv/bin/activate</code></td><td>创建虚拟环境；Python 3.14.7 实测可用。</td></tr>
+      <tr><td class="c">2</td><td><code>python -m pip install -r requirements.txt</code></td><td>安装 FastAPI、uvicorn、pytest、httpx 等；无密钥。</td></tr>
+      <tr><td class="c">3</td><td><code>python scripts/generate_training_data.py</code></td><td>生成固定 seed 的候选 JSONL；被 .gitignore 忽略。</td></tr>
+      <tr><td class="c">4</td><td><code>python scripts/export_decoy_scenario.py</code></td><td>重建 D1 对照场景。</td></tr>
+      <tr><td class="c">5</td><td><code>PYTHONPATH=. pytest tests -q</code></td><td>156 passed，1 warning；警告来自 TestClient 对 httpx 的弃用提示。</td></tr>
+      <tr><td class="c">6</td><td><code>uvicorn backend.api:app --port 8010</code></td><td>启动后访问 http://127.0.0.1:8010/api/health 返回 status=ok。</td></tr>
+      <tr><td class="c">7</td><td>浏览器打开 <code>http://127.0.0.1:8010/workbench/</code></td><td>看到六类固定场景与 D1；S1 卡片显示“基线场景”，不可点击。</td></tr>
+    </tbody>
+  </table>
+
+  <p class="note">说明：仓库中的 .venv、data/*.db、生成 JSONL 不入库；models/reranker.json、data/trace_scenarios.json 随仓库提供。缺少生成物时，第 3、4 步可以重建；缺少模型时，重排序接口返回 503，但规则归因仍可运行。</p>
+
+  <h2>4.2　实测记录：时间、失败与修复</h2>
+  <p>2026-11-13 15:49–15:50，在一台 Apple Silicon Mac（macOS，Python 3.14.7）上，把仓库复制到临时目录，新建虚拟环境并设置 PIP_NO_CACHE_DIR=1，按上面的路径实际执行。这是同一台机器上的首次安装模拟，不是另一台全新电脑；这一点如实说明。</p>
+
+  <div class="kpi-row">
+    <div class="kpi"><span class="num">2.95 s</span><span class="lbl">虚拟环境</span></div>
+    <div class="kpi"><span class="num">22.77 s</span><span class="lbl">依赖安装</span></div>
+    <div class="kpi"><span class="num">1.31 s</span><span class="lbl">数据生成</span></div>
+    <div class="kpi"><span class="num">10.76 s</span><span class="lbl">全量测试</span></div>
+    <div class="kpi"><span class="num">37.79 s</span><span class="lbl">合计</span></div>
+    <div class="kpi"><span class="num">1.20 s</span><span class="lbl">启动到健康</span></div>
+  </div>
+
+  <p>合计不到 40 秒，加上打开工作台，远低于 10 分钟。仓库自带 .venv 的测试耗时为 156 passed, 1 warning in 6.45s；临时干净环境为 10.76 秒，差异来自无缓存安装后的首次导入和文件系统状态。两个数字都是真实运行结果，不互相替代。参赛包 03_复现指南 中的 29 秒记录来自已有缓存的临时副本；本文的 37.79 秒是无缓存干净副本，两者条件不同，不能直接比较。安装、生成与测试记录如图 4-1 所示。</p>
+  <div class="pf">第 15 页 / 共 29 页</div>
+</section>
+
+<!-- ============================ 第 16 页 ============================ -->
+<section class="sheet dense">
+  <table>
+    <caption>表 4-2　干净副本实测耗时与 10 分钟预算</caption>
+    <colgroup><col style="width:40mm"><col style="width:26mm"><col style="width:108mm"></colgroup>
+    <thead><tr><th>阶段</th><th>实测</th><th>10 分钟预算下的余量</th></tr></thead>
+    <tbody>
+      <tr><td>创建虚拟环境</td><td>2.95 s</td><td>约占 0.5%，剩余 9 分 57 秒。</td></tr>
+      <tr><td>安装依赖（无缓存）</td><td>22.77 s</td><td>约占 3.8%；网络慢时是主要波动项。</td></tr>
+      <tr><td>生成训练数据与 D1</td><td>1.31 s</td><td>固定 seed，重复执行耗时相近。</td></tr>
+      <tr><td>全量测试</td><td>10.76 s</td><td>156 项；项目自带 venv 为 6.45 s。</td></tr>
+      <tr><td>启动到健康</td><td>1.20 s</td><td><code>/api/health</code> 返回 status=ok。</td></tr>
+      <tr><td>打开工作台并运行首个场景</td><td>&lt; 1 s</td><td>本地静态页面与接口；不含人工阅读时间。</td></tr>
+      <tr><td>合计</td><td>≈ 40 s</td><td>约为 10 分钟预算的 6.7%，余量充足。</td></tr>
+    </tbody>
+  </table>
+
+  <figure>
+    <pre><code>$ date '+%Y-%m-%d %H:%M:%S'
+2026-11-13 15:49:33
+$ python3 -m venv .venv
+real 2.95
+$ .venv/bin/pip install -q --no-cache-dir -r requirements.txt
+real 22.77
+$ python scripts/generate_training_data.py
+real 1.03
+$ python scripts/export_decoy_scenario.py
+real 0.28
+$ PYTHONPATH=. pytest tests -q
+156 passed, 1 warning in 9.64s
+real 10.76
+2026-11-13 15:50:10</code></pre>
+    <figcaption>图 4-1　干净副本的安装、生成与测试记录（终端实际输出，按原样记录）。时间来自系统 date 与 /usr/bin/time -p。</figcaption>
+  </figure>
+
+  <p>启动与健康检查如图 4-2 所示。</p>
+
+  <figure>
+    <pre><code>$ date '+%Y-%m-%d %H:%M:%S'
+2026-11-13 15:50:21
+$ .venv/bin/uvicorn backend.api:app --port 8010
+INFO:     Started server process [5068]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8010
+startup_ms=1201
+$ curl -s http://127.0.0.1:8010/api/health
+{
+  "status": "ok",
+  "data_classification": "SIMULATED",
+  "database": {"status": "ok", "writable": true},
+  "scenarios": {"status": "ok", "count": 7},
+  "model": {"status": "loaded"}
+}</code></pre>
+    <figcaption>图 4-2　启动与健康检查（终端实际输出）。count=7 表示六个固定场景加一个自建对照；模型缺失时该字段会变为 unavailable。</figcaption>
+  </figure>
+  <div class="pf">第 16 页 / 共 29 页</div>
+</section>
+
+<!-- ============================ 第 17 页 ============================ -->
+<section class="sheet">
+  <p>实际踩到的失败与修复：</p>
+  <ul class="list">
+    <li><code>ModuleNotFoundError: No module named 'backend'</code>：未设置 PYTHONPATH；在仓库根目录执行或显式设置 <code>PYTHONPATH=.</code>。</li>
+    <li>缺少 <code>data/simulated_candidates.jsonl</code>：测试找不到训练数据；先运行第 3 步生成，JSONL 不入库。</li>
+    <li>模型文件被移走：<code>/api/attributions/run</code> 在 <code>use_rerank=true</code> 时返回 503，错误为“重排序模型不可用”；规则归因不受影响。</li>
+    <li>本地 localhost 请求被代理截获：设置 <code>NO_PROXY=localhost,127.0.0.1</code> 后恢复；这不是代码问题。</li>
+    <li>Web 隔离测试首次失败：后台模拟器持续发消息；暂停模拟器、发受控消息、恢复后再测；失败与复测条件已写入案例 01。</li>
+  </ul>
+  <div class="pf">第 17 页 / 共 29 页</div>
+</section>
+
+<!-- ============================ 第 18 页 ============================ -->
+<section class="sheet">
+  <h2>4.3　确定性：哪些必须一致，哪些允许变</h2>
+
+  <table>
+    <caption>表 4-3　确定性与允许变化项</caption>
+    <colgroup><col style="width:32mm"><col style="width:22mm"><col style="width:120mm"></colgroup>
+    <thead><tr><th>对象</th><th>是否固定</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>场景数据</td><td>固定</td><td>data/trace_scenarios.json 随仓库提供；固定 seed 与 analysis_time，不随机生成。</td></tr>
+      <tr><td>生成 JSONL</td><td>可重建</td><td>固定 seed 生成；数据写入被忽略的生成物，重新生成应得到相同分布与相同训练输入。</td></tr>
+      <tr><td>规则与阈值</td><td>固定</td><td>分位数算法、IQR、偏离阈值、排序权重均固定；排序不依赖字典遍历顺序。</td></tr>
+      <tr><td>模型参数</td><td>固定</td><td>models/reranker.json 保存均值、标准差、系数、截距、格式版本与特征顺序；加载时校验。</td></tr>
+      <tr><td>归因状态与排序</td><td>固定</td><td>同一输入、同一模型、同一代码应得到相同 status、结论、候选顺序与分数；同分按 source_id 升序。</td></tr>
+      <tr><td>run_id、时间戳</td><td>允许变</td><td>每次运行生成新的运行标识和记录时间；不影响归因内容。</td></tr>
+      <tr><td>数据库路径</td><td>允许变</td><td>默认 data/trace.db；测试与证据导出使用临时库，不污染工作台数据。</td></tr>
+      <tr><td>解释文字</td><td>允许变</td><td>运行时不调用大模型；结论文字由模板拼接。若开发期使用大模型辅助写作，不进入运行时。</td></tr>
+      <tr><td>UI 渲染时间</td><td>允许变</td><td>页面加载、动画和网络耗时不影响接口返回的结构化结果。</td></tr>
+    </tbody>
+  </table>
+
+  <p>一句话：证据和结论必须一致，运行标识和呈现时间可以变。这也是我把模型参数、特征顺序和版本哈希写进模型文件的原因——换模型必须能被发现。</p>
+  <div class="pf">第 18 页 / 共 29 页</div>
+</section>
+
+<!-- ============================ 第 19 页 ============================ -->
+<section class="sheet">
+  <h2>4.4　资源清单与缺失时的行为</h2>
+
+  <table>
+    <caption>表 4-4　资源清单与缺失时行为</caption>
+    <colgroup><col style="width:70mm"><col style="width:24mm"><col style="width:80mm"></colgroup>
+    <thead><tr><th>资源</th><th>是否随仓库提供</th><th>缺失时的行为 / 生成方式</th></tr></thead>
+    <tbody>
+      <tr><td><code>models/reranker.json</code></td><td>是</td><td>缺失时重排序接口返回 503；规则归因与工作台其他功能仍可用。</td></tr>
+      <tr><td><code>data/trace_scenarios.json</code></td><td>是</td><td>缺失时场景加载失败，无法运行归因；需恢复文件。</td></tr>
+      <tr><td><code>data/simulated_candidates.jsonl</code></td><td>否</td><td>运行 scripts/generate_training_data.py 生成；被 .gitignore 忽略。</td></tr>
+      <tr><td><code>data/trace.db</code></td><td>否</td><td>首次启动自动建表；可由测试或服务重新创建。</td></tr>
+      <tr><td><code>.venv</code></td><td>否</td><td>按 4.1 创建；不提交虚拟环境。</td></tr>
+      <tr><td><code>.env</code></td><td>否，也不需要</td><td>项目无密钥、无环境变量；.env.example 仅说明这一点。删除 .env 不影响启动。</td></tr>
+    </tbody>
+  </table>
+
+  <h2>复现检查表</h2>
+
+  <table>
+    <caption>表 4-5　复现检查表</caption>
+    <colgroup><col style="width:26mm"><col style="width:80mm"><col style="width:68mm"></colgroup>
+    <thead><tr><th>检查项</th><th>命令 / 动作</th><th>通过标准</th></tr></thead>
+    <tbody>
+      <tr><td>Python 版本</td><td><code>python3 --version</code></td><td>3.14.x；其他版本以实际运行为准。</td></tr>
+      <tr><td>依赖</td><td><code>pip install -r requirements.txt</code></td><td>无报错；无密钥、无私有源。</td></tr>
+      <tr><td>训练数据</td><td><code>python scripts/generate_training_data.py</code></td><td>生成 JSONL；固定 seed。</td></tr>
+      <tr><td>测试</td><td><code>PYTHONPATH=. pytest tests -q</code></td><td>156 passed；1 条弃用警告。</td></tr>
+      <tr><td>服务</td><td><code>uvicorn backend.api:app --port 8010</code></td><td>/api/health 返回 status=ok。</td></tr>
+      <tr><td>场景</td><td><code>/api/scenarios</code></td><td>六个固定场景 + D1；origin 标记正确。</td></tr>
+      <tr><td>工作台</td><td>打开 <code>/workbench/</code></td><td>S1 不可点击；S2/S3/S5/D1 可运行。</td></tr>
+      <tr><td>版本</td><td><code>git describe --tags</code></td><td>v1.0-final，指向 9428ab1。</td></tr>
+    </tbody>
+  </table>
+
+  <p>标签与日期分布如图 4-3 所示。</p>
+  <div class="pf">第 19 页 / 共 29 页</div>
+</section>
+
+<!-- ============================ 第 20 页 ============================ -->
+<section class="sheet">
+  <figure>
+    <pre><code>$ git log --oneline --decorate -5
+9428ab1 (HEAD -&gt; main, tag: v1.0-final, origin/main) docs(test): 更新全量测试实测数量为156 passed
+497a7d6 chore(config): 补充无密钥环境变量模板
+（节选：此处略去一条提交说明）
+abb89ff feat: 新增溯源工作台、自建对照场景与技术文档
+7eb8981 feat: 接入离线逻辑回归候选重排序与证据契约
+$ git tag -n
+v1.0-final      TideWatch Trace V1.0 参赛提交版本
+$ git rev-list --count HEAD
+37
+$ git log --format='%ad' --date=short | sort -u
+2026-10-08  2026-10-10  2026-11-02  2026-11-03
+2026-11-05  2026-11-06  2026-11-09  2026-11-13</code></pre>
+    <figcaption>图 4-3　最终标签、提交数与日期分布（终端实际输出，节选）。标签指向 9428ab1；8 个不同日期，跨度 2026-10-08 至 11-13。</figcaption>
+  </figure>
+
+  <h2>4.5　复现失败排查</h2>
+  <p>复现失败通常不是“代码不对”，而是环境、生成物或路径不对。表 4-6 按现象列出排查顺序，避免一上来就改代码。</p>
+
+  <table>
+    <caption>表 4-6　复现失败排查顺序</caption>
+    <colgroup><col style="width:46mm"><col style="width:36mm"><col style="width:50mm"><col style="width:42mm"></colgroup>
+    <thead><tr><th>现象</th><th>最可能原因</th><th>处理</th><th>确认方式</th></tr></thead>
+    <tbody>
+      <tr><td><code>ModuleNotFoundError: backend</code></td><td>不在仓库根目录，或未设置 PYTHONPATH。</td><td>回到根目录执行；或设置 PYTHONPATH=。</td><td><code>python -c "import backend"</code> 不报错。</td></tr>
+      <tr><td>测试提示缺少 JSONL</td><td>生成物未创建；JSONL 不入库。</td><td>运行 scripts/generate_training_data.py。</td><td>文件存在，测试重新收集通过。</td></tr>
+      <tr><td>重排序接口 503</td><td>模型文件缺失、不可读或格式无效。</td><td>恢复 models/reranker.json；核对格式版本与特征顺序。</td><td>/api/health 的 model.status=loaded。</td></tr>
+      <tr><td>端口被占用</td><td>上一次服务未退出，或 8010 被其他程序占用。</td><td>换端口，或结束旧进程。</td><td>curl /api/health 返回 200。</td></tr>
+      <tr><td>本地接口超时 / 502</td><td>系统代理截获 localhost。</td><td>设置 NO_PROXY=localhost,127.0.0.1。</td><td>直接 curl 返回 JSON。</td></tr>
+      <tr><td>页面数据不更新</td><td>浏览器缓存旧 JS，或服务未重启。</td><td>硬刷新；重启服务。</td><td>接口返回的版本号与页面一致。</td></tr>
+    </tbody>
+  </table>
+
+  <p>排查顺序固定为：路径 → 依赖 → 生成物 → 模型 → 端口 / 代理 → 页面缓存。这六步能覆盖本项目实际遇到的绝大多数问题；如果六步都通过仍失败，再去看代码和测试。</p>
+  <div class="pf">第 20 页 / 共 29 页</div>
+</section>
+
+<!-- ============================ 第 21 页 ============================ -->
+<section class="sheet">
+  <h1 class="ch">五、验证与效果</h1>
+  <h2>5.1　六个固定场景与一个对照</h2>
+  <p>验证不是只看“测试全绿”，而是逐场景核对输入、状态、数值、角色和证据缺口。六个固定场景覆盖基线、单源、传播、多候选、同现象不同来源和缺证据；D1 是自建对照，明确标记为 self_built_demo，不计入固定场景数量。</p>
+
+  <table>
+    <caption>表 5-1　六个固定场景与 D1 对照的验证结果</caption>
+    <colgroup><col style="width:12mm"><col style="width:45mm"><col style="width:30mm"><col style="width:25mm"><col style="width:62mm"></colgroup>
+    <thead><tr><th class="c">场景</th><th>输入要点</th><th>输出状态</th><th>阶段测试</th><th>结论 / 证据</th></tr></thead>
+    <tbody>
+      <tr><td class="c">S1</td><td>三断面六组当前值均在历史 Q1–Q3 内</td><td>无活动异常</td><td>9 passed</td><td>基线分断面计算正确；无目标异常，卡片不可点击。</td></tr>
+      <tr><td class="c">S2</td><td>C 浊度 +1，B +28，A +74；A→B、B→C 均有传播窗口</td><td>SUPPORTED_SINGLE</td><td>23 passed</td><td>唯一独立来源 A；B 为传播经过，排序分 0；C 本地候选被排除。</td></tr>
+      <tr><td class="c">S3</td><td>A 与 C 本地同时保留，B 仍为传播</td><td>MULTI_CANDIDATE</td><td>41 passed</td><td>保留 reach-c:local 与 reach-a，不强行唯一归因。</td></tr>
+      <tr><td class="c">S4a</td><td>C 浊度 27，上游 A 变化明显</td><td>SUPPORTED_SINGLE</td><td>—</td><td>支持上游 A；强证据，仍非因果证明。</td></tr>
+      <tr><td class="c">S4b</td><td>C 浊度 26，上游变化弱，本地施工记录待核实</td><td>SUPPORTED_LOCAL</td><td>—</td><td>支持本地 C；施工记录未核实，属未验证侧证据。</td></tr>
+      <tr><td class="c">S5</td><td>A 缺测或过期，B/C 有观测</td><td>UNRESOLVED</td><td>41 passed</td><td>“来源未定｜关键上游 reach-a 证据缺失”；补回 A=6 后版本 2 仍为未定。</td></tr>
+      <tr><td class="c">D1</td><td>自建幅度干扰对照，非固定场景</td><td>MULTI_CANDIDATE</td><td>契约测试</td><td>规则顺序 reach-c:local → reach-a，模型顺序相反；业务状态不变。</td></tr>
+    </tbody>
+  </table>
+
+  <figure class="ph">
+    <img src="assets/doc/fig-5-1.png" alt="S2 工作台结果：证据支持单源 reach-a">
+    <figcaption>图 5-1　S2 工作台结果（2026-12-22 重新截图）。结论区显示“证据支持单源 reach-a”；B 显示为传播经过，不进入独立来源排序。</figcaption>
+  </figure>
+
+  <p>S2 与 S3 的结果如图 5-1、5-2 所示。</p>
+  <div class="pf">第 21 页 / 共 29 页</div>
+</section>
+
+<!-- ============================ 第 22 页 ============================ -->
+<section class="sheet">
+  <figure class="ph">
+    <img src="assets/doc/fig-5-2.png" style="width:86%" alt="S3 工作台结果：多源候选，来源未定">
+    <figcaption>图 5-2　S3 工作台结果（2026-12-22 重新截图）。结论区显示“多源候选，来源未定”；A 与 C 本地同时保留，没有强行给出唯一来源。</figcaption>
+  </figure>
+
+  <h2>5.2　性能与资源</h2>
+
+  <table>
+    <caption>表 5-2　性能与资源实测</caption>
+    <colgroup><col style="width:48mm"><col style="width:38mm"><col style="width:88mm"></colgroup>
+    <thead><tr><th>项目</th><th>实测</th><th>口径</th></tr></thead>
+    <tbody>
+      <tr><td>CLI 归因（S2）</td><td>0.30–0.34 s</td><td>Apple Silicon，项目 venv，2026-11-13，连续 3 次。</td></tr>
+      <tr><td>API 运行（S2，含重排序）</td><td>首次 16.9 ms；随后 3.9–4.1 ms</td><td>本机 127.0.0.1，干净副本，单用户；不含网络与页面渲染。</td></tr>
+      <tr><td>CLI 最大常驻内存</td><td>44.1 MiB</td><td>/usr/bin/time -l 运行 S2；模型与场景均在本机。</td></tr>
+      <tr><td>全量测试</td><td>6.45 s / 10.76 s</td><td>项目 venv 与干净无缓存 venv 两组；均为 156 passed。</td></tr>
+      <tr><td>启动到健康</td><td>1.20 s</td><td>干净副本，uvicorn 启动后轮询 /api/health。</td></tr>
+    </tbody>
+  </table>
+
+  <p>这些数字只说明本机单用户场景下的响应量级，不是生产容量测试。没有做并发压测、长时间运行或大数据量测试；工作台定位是教学与答辩演示。</p>
+
+  <h2>5.3　异常与降级</h2>
+  <p>降级验证分两类：手工制造异常（移走模型文件）和场景输入异常（S5 缺测）。两者不能混为一谈：场景输入异常验证的是业务分支，手工异常验证的是系统在资源缺失时是否给出明确错误。</p>
+  <ul class="list">
+    <li>模型缺失：移走 models/reranker.json 后，use_rerank=true 的运行请求返回 503，错误为“重排序模型不可用：文件缺失、无法读取或格式无效”；use_rerank=false 仍可完成规则归因。健康接口把 model.status 标为 unavailable。</li>
+    <li>训练数据缺失：依赖 JSONL 的测试会明确失败，提示缺少生成物；运行固定场景不需要 JSONL，场景数据随仓库提供。</li>
+    <li>S5 缺测：不抛异常，返回 UNRESOLVED，给出缺证据和“优先恢复数据链并核对缺失时段观测”的建议；这是业务结果，不是系统故障。</li>
+    <li>数据不可写：健康接口检查数据库可写性；不可写时报告 database.status 异常，工作台显示真实接口错误，不静默吞掉。</li>
+  </ul>
+  <div class="pf">第 22 页 / 共 29 页</div>
+</section>
+
+<!-- ============================ 第 23 页 ============================ -->
+<section class="sheet">
+  <p>两个版本如图 5-3a、5-3b 所示。</p>
+
+  <figure class="ph">
+    <img src="assets/doc/fig-5-3a.png" style="width:88%" alt="S5 版本 1：A 缺测，结论为来源未定">
+    <figcaption>图 5-3a　S5 版本 1：A 缺测，结论为“来源未定｜关键上游 reach-a 证据缺失”（界面显示为归因版本 1）。</figcaption>
+  </figure>
+
+  <figure class="ph">
+    <img src="assets/doc/fig-5-3b.png" style="width:88%" alt="S5 补回 A=6 后的版本：结论仍为当前证据不足以给出单源结论">
+    <figcaption>图 5-3b　补回 A=6 后的版本 2：证据改善，结论为“当前证据不足以给出单源结论”，仍为未定，不强行单源（界面显示为归因版本 17）。</figcaption>
+  </figure>
+
+  <p>这两张图是同一异常的两个版本。补数不是“补完必有答案”：版本 2 的结论是“当前证据不足以给出单源结论”。旧版本保留，可以回查当时的输入和结论；这正是“迟到数据追加版本”而不是覆盖旧结果的意义。</p>
+
+  <h2>5.4　可解释重排序的边界</h2>
+  <p>重排序模型是六维逻辑回归，只对规则保留的 independent_source + retained 同池候选排序。它不改变业务状态、结论、证据等级和排除依据；排序分是相对分，不是概率。模型文件带 SHA256 指纹，加载时校验格式版本与特征顺序。</p>
+
+  <table>
+    <caption>表 5-3　规则、模型与离线融合的排序指标</caption>
+    <colgroup><col style="width:34mm"><col style="width:26mm"><col style="width:26mm"><col style="width:88mm"></colgroup>
+    <thead><tr><th>策略</th><th>Top-1</th><th>MRR</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>规则</td><td>0.666667</td><td>0.833333</td><td>40 个 decoy_local 场景全部首选错误；其余两族正确。</td></tr>
+      <tr><td>模型</td><td>1.000000</td><td>1.000000</td><td>同一保留独立来源池；测试 120 个场景、200 行候选。</td></tr>
+      <tr><td>融合（离线对照）</td><td>1.000000</td><td>1.000000</td><td>仅用于比较；在线入口默认不使用融合。</td></tr>
+    </tbody>
+  </table>
+
+  <p>这组数字不是业务结论准确率：40 个 single_upstream 测试场景在硬约束后只剩一个来源，排序天然成功；真正有候选选择的是 80 个 decoy 场景。训练与评估均为程序化合成数据，decoy 族的时间特征区分度较强，可能高估泛化能力；topology 与 local_evidence 共线，系数不能作独立因果解释。</p>
+  <div class="pf">第 23 页 / 共 29 页</div>
+</section>
+
+<!-- ============================ 第 24 页 ============================ -->
+<section class="sheet">
+  <p>D1 对照如图 5-4 所示。</p>
+
+  <figure class="ph">
+    <img src="assets/doc/fig-5-4.png" alt="D1 自建对照的模型重排序结果">
+    <figcaption>图 5-4　D1 自建对照的重排序结果（2026-12-22 重新截图）。规则顺序为 reach-c:local → reach-a，模型顺序相反；重排序提示显示排序已变化，但业务状态仍是多源候选。</figcaption>
+  </figure>
+
+  <p>重排序契约汇总为 total=6、order_changed=1、skipped=4：多数场景保留候选不足，模型按设计跳过；唯一发生顺序变化的是 D1。这个结果说明模型没有“为了显得有用而乱改”，也说明它只能在规则允许的池子里工作。</p>
+  <div class="pf">第 24 页 / 共 29 页</div>
+</section>
+
+<!-- ============================ 第 25 页 ============================ -->
+<section class="sheet">
+  <h1 class="ch">六、演进链路</h1>
+  <h2>6.1　版本与关键提交</h2>
+
+  <table>
+    <caption>表 6-1　版本与关键提交</caption>
+    <colgroup><col style="width:16mm"><col style="width:34mm"><col style="width:42mm"><col style="width:82mm"></colgroup>
+    <thead><tr><th>版本</th><th>日期</th><th>关键提交</th><th>能力变化</th></tr></thead>
+    <tbody>
+      <tr><td>V0.1</td><td>2026-10-08 / 10-10</td><td>旧监测台基线</td><td>固定阈值告警、三断面模拟接入、旧页面；这阶段的 23 次提交集中在 10-10。</td></tr>
+      <tr><td>V0.5</td><td>2026-11-02</td><td>4c8a9e7、796c925</td><td>M0 基线、分断面 IQR、S1 回归；S2 单源归因与传播经过判定。</td></tr>
+      <tr><td>V0.8</td><td>2026-11-03</td><td>c39251b</td><td>S3 多候选、S5 缺证据、缺测/过期处理、人工记录证据等级。</td></tr>
+      <tr><td>V0.9</td><td>2026-11-05–11-09</td><td>S4 / 持久化 / API / 工作台</td><td>S4 同现象不同来源对照、SQLite 版本链、Run Trace、FastAPI 与工作台。</td></tr>
+      <tr><td>V1.0</td><td>2026-11-13</td><td>7eb8981、8ced33a、9428ab1</td><td>离线逻辑回归重排序与证据契约、监测台整合、无密钥模板、156 项测试，打标签。</td></tr>
+    </tbody>
+  </table>
+
+  <h2>6.2　提交节奏</h2>
+  <p>仓库共 37 次提交，分布在 8 个不同日期：10-08、10-10、11-02、11-03、11-05、11-06、11-09、11-13。跨度从 2026-10-08 到 11-13。10-10 有 23 次集中提交，属于早期监测台和规则模块的密集搭建；11-02 之后按阶段拆分，每次提交对应一个功能或修复，提交说明写“为什么”而不是“改了哪些文件”。</p>
+
+  <table>
+    <caption>表 6-2　提交类型分布</caption>
+    <colgroup><col style="width:34mm"><col style="width:18mm"><col style="width:122mm"></colgroup>
+    <thead><tr><th>提交类型</th><th class="c">数量</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>功能（feat）</td><td class="c">12</td><td>基线、归因、持久化、API、工作台、重排序。</td></tr>
+      <tr><td>阶段里程碑</td><td class="c">11</td><td>早期分阶段搭建，提交说明以“阶段 N”开头。</td></tr>
+      <tr><td>文档（docs）</td><td class="c">7</td><td>阶段记录、复现指南、模型说明、测试数量更新。</td></tr>
+      <tr><td>修复（fix）</td><td class="c">3</td><td>接口契约、页面与数值问题的修正。</td></tr>
+      <tr><td>配置 / 杂项</td><td class="c">2</td><td>无密钥模板、仓库配置。</td></tr>
+      <tr><td>初始 / 合并</td><td class="c">2</td><td>初始提交与一次合并。</td></tr>
+      <tr><td>合计</td><td class="c">37</td><td>与 <code>git rev-list --count HEAD</code> 一致。</td></tr>
+    </tbody>
+  </table>
+
+  <p>需要如实说明：不同日期数为 8，低于“至少 10 个不同日期”的建议值。我没有修改提交时间戳来凑数；日期分布是真实工作节奏的结果。若后续继续开发，应在新日期提交真实改动，而不是改历史。</p>
+
+  <p>提交历史如图 6-1 所示。</p>
+  <div class="pf">第 25 页 / 共 29 页</div>
+</section>
+
+<!-- ============================ 第 26 页 ============================ -->
+<section class="sheet">
+  <figure>
+    <pre><code>$ git log --graph --oneline --decorate --all | head -14
+* 9428ab1 (HEAD -&gt; main, tag: v1.0-final, origin/main) docs(test): 更新全量测试实测数量为156 passed
+* 497a7d6 chore(config): 补充无密钥环境变量模板
+（节选：此处略去一条提交说明）
+* abb89ff feat: 新增溯源工作台、自建对照场景与技术文档
+* 7eb8981 feat: 接入离线逻辑回归候选重排序与证据契约
+* a2ceb3f feat: 新增FastAPI溯源工作台接口与证据链查询
+* 7817b7f feat: 新增SQLite持久化、Run Trace与S5迟到数据回补多版本
+* e37d79d feat: 实现S4同现象不同来源对照与source_envelope传播模型
+* e0bfa6b docs: 归档S3/S5协同证据与Codex完整对话PDF
+* c39251b feat: 完善S3多候选与S5缺失证据归因</code></pre>
+    <figcaption>图 6-1　最终提交历史（终端实际输出，节选，略去一条提交说明）。标签、远程分支和 HEAD 指向同一提交。</figcaption>
+  </figure>
+
+  <h2>6.3　三个转折点</h2>
+  <p>转折点一：从“单断面阈值”到“分断面基线”。早期监测台用固定阈值判断越界，所有断面同一把尺子。S1 阶段改为按 (reach_id, metric) 独立计算中位数和 IQR，零 IQR 用最小噪声兜底并记录 fallback。这个改动让“正常”变成每个断面自己的历史，而不是一个全局数字。</p>
+  <p>转折点二：从“来源列表”到“传播经过与独立来源分离”。S2 之前，候选排序只关心“谁的变化大”。S2 引入传播窗口和 role 后，B 的 +28 被明确标为传播经过，排序分为 0；独立来源只剩 A。这个改动避免了“上游传播被当成第二个排污口”的常见误判。</p>
+  <p>转折点三：从“隔离副本完成”到“正式仓库补丁复核”。S3/S5 阶段，AI 曾在隔离副本中完成改动并声称已保存；我要求 pwd、git status、git diff 和 unified diff，把改动转回正式仓库后再验收。这个转折点改变的不是算法，而是证据链：完成说明不再等于完成，只有仓库里的 diff 和可复现输出才算。</p>
+  <p>三次转折都留下失败或缺口记录：S1 的 Web 隔离失败、S2 的 A→B 窗口缺失、S3/S5 的隔离副本错位。它们没有被改写成“一次成功”，这也是本文能作为过程证据的原因。</p>
+  <div class="pf">第 26 页 / 共 29 页</div>
+</section>
+
+<!-- ============================ 第 27 页 ============================ -->
+<section class="sheet">
+  <h1 class="ch">七、已知限制与边界</h1>
+
+  <table>
+    <caption>表 7-1　已知限制与能力边界</caption>
+    <colgroup><col style="width:34mm"><col style="width:140mm"></colgroup>
+    <thead><tr><th>限制</th><th>具体说明</th></tr></thead>
+    <tbody>
+      <tr><td>数据为模拟</td><td>全部场景、历史样本和本地记录均为程序化生成或教学模拟，不是真实水体观测；不能据此声称真实河道准确率。</td></tr>
+      <tr><td>模型未校准</td><td>逻辑回归输出未做概率校准，排序分是相对分；topology 与 local_evidence 共线，系数不能独立解释为水文影响。</td></tr>
+      <tr><td>decoy 族偏差</td><td>训练/测试中的 decoy 场景在时间特征上区分度较强，可能高估泛化能力；seed 留出只验证同一生成机制的再抽样。</td></tr>
+      <tr><td>单机 SQLite</td><td>当前是本机教学工作台，单进程写入；没有多用户、鉴权、并发和长期运行验证，不承诺生产部署能力。</td></tr>
+      <tr><td>历史重排不等于回放</td><td>Run Trace 保存输入快照，但未冻结完整配置、代码和历史模型；对旧版本调用重排序时使用当前加载模型，不能称为历史模型回放。</td></tr>
+      <tr><td>补数不是完整重放</td><td>补数以原场景的内存副本重新分析，替换该断面/指标的当前样本；数据库保留旧样本版本，但不会自动合并全部历次补数形成完整重放。</td></tr>
+      <tr><td>分析时间固定</td><td>分析时间使用场景的固定 analysis_time，不是系统当前时间；这保证可复现，但不模拟实时流式处理。</td></tr>
+      <tr><td>本地记录待核实</td><td>人工或模拟施工记录作为侧证据，保留录入人与核实状态；它不等同于传感器证据，仍需人工核查。</td></tr>
+    </tbody>
+  </table>
+
+  <p>这些限制不是“待办清单”，而是系统当前的能力边界。把它们写清楚，评审才能判断哪些结论可以采信、哪些只能作为排查线索。系统的价值不在于给出一个漂亮答案，而在于把“已知、未知、下一步”分开呈现。</p>
+  <div class="pf">第 27 页 / 共 29 页</div>
+</section>
+
+<!-- ============================ 第 28 页 ============================ -->
+<section class="sheet">
+  <h1 class="ch">附录 A　AI 对话摘录</h1>
+
+  <p>以下图片来自 2026-11-02 与 11-03 的真实协作记录，按案例编号对应。案例 01 的首次方案与纠偏说明、案例 02 的首次方案在 Codex 界面中被折叠，未保留原始界面截图；这两处使用原始会话日志的原文摘录图，并在图内标注“界面截图未保留”。其余为真实界面截图。三张摘录如图 A-1 至 A-3 所示。</p>
+
+  <figure class="ph">
+    <img src="assets/doc/fig-a-1.png" alt="案例 01 的失败与复测说明">
+    <figcaption>图 A-1　案例 01 的失败与复测说明（2026-11-02 13:53，日志原文摘录，界面截图未保留）。红框为“暂停模拟器”的纠偏方案。</figcaption>
+  </figure>
+
+  <figure class="ph">
+    <img src="assets/doc/fig-a-2.png" style="width:66%" alt="案例 02 的原始要求对话截图">
+    <figcaption>图 A-2　案例 02 的原始要求（2026-11-02 14:07，真实界面截图）。红框处要求“保留已经通过的 S1”，体现分阶段约束。</figcaption>
+  </figure>
+  <div class="pf">第 28 页 / 共 29 页</div>
+</section>
+
+<!-- ============================ 第 29 页 ============================ -->
+<section class="sheet">
+  <figure class="ph">
+    <img src="assets/doc/fig-a-3.png" alt="案例 03 的隔离副本纠偏对话截图">
+    <figcaption>图 A-3　案例 03 的隔离副本纠偏（2026-11-03 16:30，真实界面截图）。红框为“已确认你运行在隔离副本中”的确认与后续要求。</figcaption>
+  </figure>
+
+  <p>对应关系：图 A-1 → 3.2 案例 01；图 A-2 → 3.3 案例 02；图 A-3 → 3.4 案例 03。完整对话记录见参赛材料 02_AI对话快照/99-完整对话记录.pdf（38 页，覆盖 S1、S2、S3、S5 与两次纠偏）。</p>
+  <div class="pf">第 29 页 / 共 29 页</div>
+</section>
+
+</body>
+</html>
