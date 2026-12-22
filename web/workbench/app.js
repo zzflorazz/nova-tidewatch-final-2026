@@ -386,3 +386,17 @@ function initTracePresentation() {
   mirrorResult();
 }
 initTracePresentation();
+
+// 以本地文件方式打开时提示：接口不可用，需通过本地服务访问
+(function () {
+  if (location.protocol !== 'file:') return;
+  var bar = document.createElement('div');
+  bar.textContent = '当前以本地文件方式打开，接口不可用。请在项目根目录执行 bash scripts/run-demo.sh，然后访问 http://127.0.0.1:8011/workbench/';
+  bar.setAttribute('style', [
+    'position:fixed', 'left:0', 'right:0', 'top:0', 'z-index:9999',
+    'padding:10px 16px', 'font-size:13px', 'line-height:1.6',
+    'background:#2a1518', 'color:#ffb4b0',
+    'border-bottom:1px solid #f5222d', 'font-family:-apple-system,"PingFang SC",sans-serif'
+  ].join(';'));
+  if (document.body) document.body.insertBefore(bar, document.body.firstChild);
+})();

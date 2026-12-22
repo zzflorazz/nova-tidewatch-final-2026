@@ -1,5 +1,15 @@
 # TideWatch Trace V1.0
 
+## 快速开始
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt
+bash scripts/run-demo.sh
+# 然后打开 http://127.0.0.1:8011/monitor/
+```
+
+> 必须通过本地服务地址访问。直接双击 `web/` 下的 HTML 文件无法取到接口数据，页面会显示空白。
+
 面向园区水系的多断面异常溯源与排查辅助系统（TideWatch Trace V1.0）。通过各断面的历史基线、上下游传播时序和本地记录，给出候选来源、排除依据、证据缺口与后续排查建议，辅助人工核查。
 
 > **SIMULATED：全部数据为教学模拟，非真实水体观测。** 排序分为相对分，不是概率，也不是因果证明。模型输出的 sigmoid 分数未校准；“证据支持”不能解释为“已证明来源”。本地施工记录仍需人工核实。

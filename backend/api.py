@@ -101,6 +101,13 @@ def create_app(db_path: str | None = None) -> FastAPI:
 
     app = FastAPI(title="TideWatch Trace API", version="1.0.0", lifespan=lifespan)
 
+    @app.middleware("http")
+    async def no_store(request, call_next):
+        response = await call_next(request)
+        if response.headers.get("content-type", "").startswith("text/html"):
+            response.headers["Cache-Control"] = "no-store, must-revalidate"
+        return response
+
     def require_anomaly(anomaly_id: str) -> dict:
         anomaly = app.state.store.get_anomaly(anomaly_id)
         if anomaly is None:
